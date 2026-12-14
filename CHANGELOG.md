@@ -2,6 +2,12 @@
 
 Cambios del plugin `co.com.pragma.archetype-generator`. Las plantillas tienen sus propias versiones en el [repositorio de templates](https://github.com/somospragma/backend-architecture-design-archetype-generator-templates/tags).
 
+## Sin publicar
+
+### Seguridad
+
+- Las plantillas ya no pueden crear clases Java con `?new` ni usar `?api`. Antes una plantilla podía ejecutar comandos en la máquina que genera el proyecto (por ejemplo con `freemarker.template.utility.Execute`), y las plantillas pueden venir de cualquier repositorio configurado en `.cleanarch.yml`. Ninguna plantilla oficial usa esos built-ins.
+
 ## 1.1.1 — 2026-11-11
 
 ### Corregido

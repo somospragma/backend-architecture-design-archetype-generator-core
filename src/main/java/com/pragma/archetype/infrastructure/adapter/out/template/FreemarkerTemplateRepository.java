@@ -24,6 +24,7 @@ import com.pragma.archetype.domain.port.out.HttpClientPort;
 import com.pragma.archetype.domain.port.out.TemplateRepository;
 import com.pragma.archetype.infrastructure.adapter.out.http.OkHttpClientAdapter;
 
+import freemarker.core.TemplateClassResolver;
 import freemarker.template.Configuration;
 import freemarker.template.Template;
 import freemarker.template.TemplateException;
@@ -521,6 +522,12 @@ public class FreemarkerTemplateRepository implements TemplateRepository, Templat
 
       // Set default encoding
       config.setDefaultEncoding("UTF-8");
+
+      // Templates may come from a remote repository: they must not be able to
+      // instantiate Java classes (?new, e.g. freemarker.template.utility.Execute
+      // runs OS commands) nor reach the Java API behind the data model (?api)
+      config.setNewBuiltinClassResolver(TemplateClassResolver.ALLOWS_NOTHING_RESOLVER);
+      config.setAPIBuiltinEnabled(false);
 
       // Set template exception handler
       config.setTemplateExceptionHandler(
