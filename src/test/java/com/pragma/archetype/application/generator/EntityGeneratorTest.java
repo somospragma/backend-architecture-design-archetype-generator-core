@@ -1,20 +1,21 @@
 package com.pragma.archetype.application.generator;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -34,196 +35,162 @@ import com.pragma.archetype.test.StructureMetadataTestHelper;
 @ExtendWith(MockitoExtension.class)
 class EntityGeneratorTest {
 
-    @Mock
-    private TemplateRepository templateRepository;
+  private static final String SRC = "src/main/java/";
 
-    @Mock
-    private FileSystemPort fileSystemPort;
+  @Mock
+  private TemplateRepository templateRepository;
 
-    private EntityGenerator generator;
+  @Mock
+  private FileSystemPort fileSystemPort;
 
-    private StructureMetadata singleModuleMetadata;
-    private StructureMetadata multiModuleMetadata;
+  private EntityGenerator generator;
 
-    @BeforeEach
-    void setUp() {
-        generator = new EntityGenerator(templateRepository, fileSystemPort);
+  @BeforeEach
+  void setUp() {
+    generator = new EntityGenerator(templateRepository, fileSystemPort);
+  }
 
-        singleModuleMetadata = StructureMetadataTestHelper.createMinimal(
-                "hexagonal-single",
-                java.util.Map.of(
-                        "driven", "infrastructure/driven-adapters/{name}",
-                        "driving", "infrastructure/entry-points/{name}"));
+  private static ProjectConfig project(ArchitectureType architecture) {
+    return ProjectConfig.builder()
+        .name("test-project")
+        .basePackage("com.test")
+        .architecture(architecture)
+        .paradigm(Paradigm.REACTIVE)
+        .framework(Framework.SPRING)
+        .pluginVersion("1.0.0")
+        .build();
+  }
 
-        var domainModule = ModuleMetadata.builder()
-                .name("domain")
-                .path("domain")
-                .packageTypes(java.util.Map.of("model", "domain.model"))
-                .build();
-        multiModuleMetadata = new StructureMetadata(
-                "hexagonal-multi",
-                "src/main/resources",
-                java.util.Map.of(
-                        "driven", "infrastructure/driven-adapters/{name}",
-                        "driving", "infrastructure/entry-points/{name}"),
-                null, null, null, null, null,
-                List.of(domainModule),
-                "domain", // entityModule
-                null, // useCaseModule
-                null, null, null);
-    }
+  private static EntityConfig product(String idType, List<EntityField> fields) {
+    return EntityConfig.builder()
+        .name("Product")
+        .packageName("com.test.domain.model")
+        .context("catalog")
+        .idType(idType)
+        .fields(fields)
+        .build();
+  }
 
-    @Test
-    void shouldGenerateEntityForSingleModuleArchitecture() {
-        // Given
-        ProjectConfig projectConfig = ProjectConfig.builder()
-                .name("test-project")
-                .basePackage("com.test")
-                .architecture(ArchitectureType.HEXAGONAL_SINGLE)
-                .paradigm(Paradigm.REACTIVE)
-                .framework(Framework.SPRING)
-                .pluginVersion("1.0.0")
-                .build();
+  private void singleModule() {
+    StructureMetadata metadata = StructureMetadataTestHelper.createMinimal(
+        "hexagonal-single",
+        Map.of("driven", "infrastructure/driven-adapters/{name}",
+            "driving", "infrastructure/entry-points/{name}"));
+    when(templateRepository.loadStructureMetadata(any())).thenReturn(metadata);
+    when(templateRepository.processTemplate(anyString(), anyMap())).thenReturn("class X {}");
+  }
 
-        EntityConfig entityConfig = EntityConfig.builder()
-                .name("User")
-                .packageName("com.test.domain.model")
-                .hasId(true)
-                .idType("String")
-                .fields(List.of(
-                        new EntityField("name", "String", false),
-                        new EntityField("email", "String", false)))
-                .build();
+  private static List<String> paths(List<GeneratedFile> files) {
+    return files.stream().map(f -> f.path().toString().replace('\\', '/')).toList();
+  }
 
-        when(templateRepository.loadStructureMetadata(ArchitectureType.HEXAGONAL_SINGLE))
-                .thenReturn(singleModuleMetadata);
-        when(templateRepository.processTemplate(anyString(), anyMap()))
-                .thenReturn("public class User {}");
+  @Test
+  void generatesAggregateRootCreationEventAndSharedKernel() {
+    singleModule();
 
-        // When
-        List<GeneratedFile> files = generator.generateEntity(
-                Path.of("/test"),
-                projectConfig,
-                entityConfig);
+    List<GeneratedFile> files = generator.generateEntity(Path.of("/p"), project(ArchitectureType.HEXAGONAL_SINGLE),
+        product("String", List.of(new EntityField("name", "String", false))));
 
-        // Then
-        assertNotNull(files);
-        assertEquals(1, files.size());
-        verify(templateRepository).processTemplate(anyString(), anyMap());
-        verify(fileSystemPort).createDirectory(any());
-    }
+    assertThat(paths(files)).containsExactly(
+        "/p/" + SRC + "com/test/domain/model/shared/AggregateRoot.java",
+        "/p/" + SRC + "com/test/domain/model/shared/DomainEvent.java",
+        "/p/" + SRC + "com/test/domain/model/shared/DomainException.java",
+        "/p/" + SRC + "com/test/domain/model/catalog/product/Product.java",
+        "/p/" + SRC + "com/test/domain/model/catalog/product/ProductCreated.java");
+    verify(templateRepository).processTemplate(eq("common/domain/ddd/Aggregate.java.ftl"), anyMap());
+    verify(templateRepository).processTemplate(eq("common/domain/ddd/CreatedEvent.java.ftl"), anyMap());
+  }
 
-    @Test
-    void shouldGenerateEntityForMultiModuleArchitecture() {
-        // Given
-        ProjectConfig projectConfig = ProjectConfig.builder()
-                .name("test-project")
-                .basePackage("com.test")
-                .architecture(ArchitectureType.HEXAGONAL_MULTI)
-                .paradigm(Paradigm.REACTIVE)
-                .framework(Framework.SPRING)
-                .pluginVersion("1.0.0")
-                .build();
+  @Test
+  void doesNotRegenerateAnExistingSharedKernel() {
+    singleModule();
+    when(fileSystemPort.exists(any())).thenReturn(true);
 
-        EntityConfig entityConfig = EntityConfig.builder()
-                .name("Product")
-                .packageName("com.test.domain.model")
-                .hasId(true)
-                .idType("UUID")
-                .fields(List.of(
-                        new EntityField("name", "String", false),
-                        new EntityField("price", "BigDecimal", false)))
-                .build();
+    List<GeneratedFile> files = generator.generateEntity(Path.of("/p"), project(ArchitectureType.HEXAGONAL_SINGLE),
+        product("String", List.of()));
 
-        when(templateRepository.loadStructureMetadata(ArchitectureType.HEXAGONAL_MULTI))
-                .thenReturn(multiModuleMetadata);
-        when(templateRepository.processTemplate(anyString(), anyMap()))
-                .thenReturn("public class Product {}");
+    assertThat(paths(files)).containsExactly(
+        "/p/" + SRC + "com/test/domain/model/catalog/product/Product.java",
+        "/p/" + SRC + "com/test/domain/model/catalog/product/ProductCreated.java");
+  }
 
-        // When
-        List<GeneratedFile> files = generator.generateEntity(
-                Path.of("/test"),
-                projectConfig,
-                entityConfig);
+  @Test
+  @SuppressWarnings("unchecked")
+  void passesIdGenerationAndFieldsToTheTemplate() {
+    singleModule();
+    ArgumentCaptor<Map<String, Object>> context = ArgumentCaptor.forClass(Map.class);
 
-        // Then
-        assertNotNull(files);
-        assertEquals(1, files.size());
-        assertTrue(files.get(0).path().toString().contains("domain"));
-    }
+    generator.generateEntity(Path.of("/p"), project(ArchitectureType.HEXAGONAL_SINGLE),
+        product("UUID", List.of(new EntityField("price", "BigDecimal", false), new EntityField("stock", "int", false))));
 
-    @Test
-    void shouldHandleEntityWithLocalDateTimeField() {
-        // Given
-        ProjectConfig projectConfig = ProjectConfig.builder()
-                .name("test-project")
-                .basePackage("com.test")
-                .architecture(ArchitectureType.HEXAGONAL_SINGLE)
-                .paradigm(Paradigm.REACTIVE)
-                .framework(Framework.SPRING)
-                .pluginVersion("1.0.0")
-                .build();
+    verify(templateRepository).processTemplate(eq("common/domain/ddd/Aggregate.java.ftl"), context.capture());
+    Map<String, Object> data = context.getValue();
+    assertThat(data)
+        .containsEntry("packageName", "com.test.domain.model.catalog.product")
+        .containsEntry("sharedPackage", "com.test.domain.model.shared")
+        .containsEntry("generatesId", true)
+        .containsEntry("newIdExpression", "UUID.randomUUID()")
+        .containsEntry("needsUUID", true)
+        .containsEntry("needsBigDecimal", true);
+    assertThat((List<Map<String, Object>>) data.get("fields"))
+        .extracting(f -> f.get("name") + ":" + f.get("primitive"))
+        .containsExactly("price:false", "stock:true");
+  }
 
-        EntityConfig entityConfig = EntityConfig.builder()
-                .name("Event")
-                .packageName("com.test.domain.model")
-                .hasId(true)
-                .idType("String")
-                .fields(List.of(
-                        new EntityField("name", "String", false),
-                        new EntityField("createdAt", "LocalDateTime", false)))
-                .build();
+  @Test
+  @SuppressWarnings("unchecked")
+  void longIdsAreGivenToCreate() {
+    singleModule();
+    ArgumentCaptor<Map<String, Object>> context = ArgumentCaptor.forClass(Map.class);
 
-        when(templateRepository.loadStructureMetadata(ArchitectureType.HEXAGONAL_SINGLE))
-                .thenReturn(singleModuleMetadata);
-        when(templateRepository.processTemplate(anyString(), anyMap()))
-                .thenReturn("public class Event {}");
+    generator.generateEntity(Path.of("/p"), project(ArchitectureType.HEXAGONAL_SINGLE), product("Long", List.of()));
 
-        // When
-        List<GeneratedFile> files = generator.generateEntity(
-                Path.of("/test"),
-                projectConfig,
-                entityConfig);
+    verify(templateRepository).processTemplate(eq("common/domain/ddd/Aggregate.java.ftl"), context.capture());
+    assertThat(context.getValue()).containsEntry("generatesId", false);
+  }
 
-        // Then
-        assertNotNull(files);
-        assertEquals(1, files.size());
-    }
+  @Test
+  void multiModuleProjectsWriteIntoTheEntityModule() {
+    var domainModule = ModuleMetadata.builder()
+        .name("domain")
+        .path("domain")
+        .packageTypes(Map.of("model", "domain.model"))
+        .build();
+    StructureMetadata metadata = new StructureMetadata(
+        "hexagonal-multi",
+        "src/main/resources",
+        Map.of("driven", "infrastructure/driven-adapters/{name}",
+            "driving", "infrastructure/entry-points/{name}"),
+        null, null, null, null, null,
+        List.of(domainModule),
+        "domain",
+        null,
+        null, null, null);
+    when(templateRepository.loadStructureMetadata(any())).thenReturn(metadata);
+    when(templateRepository.processTemplate(anyString(), anyMap())).thenReturn("class X {}");
+    when(fileSystemPort.exists(any())).thenReturn(true);
 
-    @Test
-    void shouldHandleEntityWithLocalDateField() {
-        // Given
-        ProjectConfig projectConfig = ProjectConfig.builder()
-                .name("test-project")
-                .basePackage("com.test")
-                .architecture(ArchitectureType.HEXAGONAL_SINGLE)
-                .paradigm(Paradigm.REACTIVE)
-                .framework(Framework.SPRING)
-                .pluginVersion("1.0.0")
-                .build();
+    List<GeneratedFile> files = generator.generateEntity(Path.of("/p"), project(ArchitectureType.HEXAGONAL_MULTI),
+        product("String", List.of()));
 
-        EntityConfig entityConfig = EntityConfig.builder()
-                .name("Booking")
-                .packageName("com.test.domain.model")
-                .hasId(true)
-                .idType("String")
-                .fields(List.of(
-                        new EntityField("date", "LocalDate", false)))
-                .build();
+    assertThat(paths(files)).allMatch(p -> p.startsWith("/p/domain/"));
+  }
 
-        when(templateRepository.loadStructureMetadata(ArchitectureType.HEXAGONAL_SINGLE))
-                .thenReturn(singleModuleMetadata);
-        when(templateRepository.processTemplate(anyString(), anyMap()))
-                .thenReturn("public class Booking {}");
+  @Test
+  void valueObjectsAndEventsGoToTheRequestedPackage() {
+    singleModule();
+    when(fileSystemPort.exists(any())).thenReturn(true);
+    ProjectConfig config = project(ArchitectureType.HEXAGONAL_SINGLE);
 
-        // When
-        List<GeneratedFile> files = generator.generateEntity(
-                Path.of("/test"),
-                projectConfig,
-                entityConfig);
+    List<GeneratedFile> valueObject = generator.generateValueObject(Path.of("/p"), config,
+        "com.test.domain.model", "com.test.domain.model.catalog", "Money",
+        List.of(new EntityField("amount", "BigDecimal", false)));
+    List<GeneratedFile> event = generator.generateDomainEvent(Path.of("/p"), config,
+        "com.test.domain.model", "com.test.domain.model.catalog.product", "PriceChanged", "Product", List.of());
 
-        // Then
-        assertNotNull(files);
-        assertEquals(1, files.size());
-    }
+    assertThat(paths(valueObject)).containsExactly("/p/" + SRC + "com/test/domain/model/catalog/Money.java");
+    assertThat(paths(event)).containsExactly("/p/" + SRC + "com/test/domain/model/catalog/product/PriceChanged.java");
+    verify(templateRepository).processTemplate(eq("common/domain/ddd/ValueObject.java.ftl"), anyMap());
+    verify(templateRepository).processTemplate(eq("common/domain/ddd/DomainEventRecord.java.ftl"), anyMap());
+  }
 }

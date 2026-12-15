@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -59,6 +60,7 @@ class GenerateEntityUseCaseImplTest {
   void shouldGenerateEntitySuccessfully() {
     // Given
     EntityConfig config = EntityConfig.builder()
+        .context("catalog")
         .name("User")
         .packageName("com.test.domain.model")
         .hasId(true)
@@ -91,12 +93,55 @@ class GenerateEntityUseCaseImplTest {
     assertTrue(result.success());
     assertEquals(1, result.generatedFiles().size());
     verify(fileSystemPort).writeFiles(anyList());
+    verify(configurationPort).writeConfiguration(any(), argThat(written ->
+        written.contextOfAggregate("User").map(c -> c.name().equals("catalog")).orElse(false)));
+  }
+
+  @Test
+  void rejectsAnInvalidContext() {
+    EntityConfig config = EntityConfig.builder()
+        .context("Shared Kernel")
+        .name("User")
+        .packageName("com.test.domain.model")
+        .fields(List.of(new EntityField("name", "String", false)))
+        .build();
+    when(validator.validate(any(), any())).thenReturn(ValidationResult.success());
+    when(configurationPort.readConfiguration(any())).thenReturn(Optional.of(ProjectConfig.builder()
+        .name("test-project").basePackage("com.test").architecture(ArchitectureType.HEXAGONAL_SINGLE)
+        .paradigm(Paradigm.REACTIVE).framework(Framework.SPRING).build()));
+
+    GenerationResult result = useCase.execute(Path.of("/test"), config);
+
+    assertFalse(result.success());
+    assertTrue(result.errors().get(0).contains("Invalid bounded context"));
+  }
+
+  @Test
+  void rejectsAnAggregateDeclaredInAnotherContext() {
+    EntityConfig config = EntityConfig.builder()
+        .context("billing")
+        .name("User")
+        .packageName("com.test.domain.model")
+        .fields(List.of(new EntityField("name", "String", false)))
+        .build();
+    ProjectConfig projectConfig = ProjectConfig.builder()
+        .name("test-project").basePackage("com.test").architecture(ArchitectureType.HEXAGONAL_SINGLE)
+        .paradigm(Paradigm.REACTIVE).framework(Framework.SPRING).build()
+        .withAggregate("catalog", new com.pragma.archetype.domain.model.ddd.AggregateDefinition("User", "String", List.of()));
+    when(validator.validate(any(), any())).thenReturn(ValidationResult.success());
+    when(configurationPort.readConfiguration(any())).thenReturn(Optional.of(projectConfig));
+
+    GenerationResult result = useCase.execute(Path.of("/test"), config);
+
+    assertFalse(result.success());
+    assertTrue(result.errors().get(0).contains("already exists in context catalog"));
   }
 
   @Test
   void shouldFailWhenValidationFails() {
     // Given
     EntityConfig config = EntityConfig.builder()
+        .context("catalog")
         .name("User")
         .packageName("com.test.domain.model")
         .hasId(true)
@@ -120,6 +165,7 @@ class GenerateEntityUseCaseImplTest {
   void shouldFailWhenProjectConfigNotFound() {
     // Given
     EntityConfig config = EntityConfig.builder()
+        .context("catalog")
         .name("User")
         .packageName("com.test.domain.model")
         .hasId(true)
@@ -143,6 +189,7 @@ class GenerateEntityUseCaseImplTest {
   void shouldHandleGeneratorException() {
     // Given
     EntityConfig config = EntityConfig.builder()
+        .context("catalog")
         .name("User")
         .packageName("com.test.domain.model")
         .hasId(true)

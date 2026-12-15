@@ -4,7 +4,9 @@ import org.gradle.api.Plugin;
 import org.gradle.api.Project;
 
 import com.pragma.archetype.infrastructure.adapter.in.gradle.ClearTemplateCacheTask;
+import com.pragma.archetype.infrastructure.adapter.in.gradle.GenerateDomainEventTask;
 import com.pragma.archetype.infrastructure.adapter.in.gradle.GenerateEntityTask;
+import com.pragma.archetype.infrastructure.adapter.in.gradle.GenerateValueObjectTask;
 import com.pragma.archetype.infrastructure.adapter.in.gradle.GenerateInputAdapterTask;
 import com.pragma.archetype.infrastructure.adapter.in.gradle.GenerateOutputAdapterTask;
 import com.pragma.archetype.infrastructure.adapter.in.gradle.GenerateUseCaseTask;
@@ -31,7 +33,17 @@ public class CleanArchPlugin implements Plugin<Project> {
     // Register generateEntity task
     project.getTasks().register("generateEntity", GenerateEntityTask.class, task -> {
       task.setGroup("clean architecture");
-      task.setDescription("Generate a domain entity");
+      task.setDescription("Generate an aggregate root and its creation event");
+    });
+
+    project.getTasks().register("generateValueObject", GenerateValueObjectTask.class, task -> {
+      task.setGroup("clean architecture");
+      task.setDescription("Generate a value object of an aggregate or a bounded context");
+    });
+
+    project.getTasks().register("generateDomainEvent", GenerateDomainEventTask.class, task -> {
+      task.setGroup("clean architecture");
+      task.setDescription("Generate a domain event of an aggregate or a bounded context");
     });
 
     // Register generateUseCase task

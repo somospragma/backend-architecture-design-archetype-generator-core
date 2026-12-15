@@ -1,9 +1,14 @@
 package com.pragma.archetype.domain.model.config;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
+import com.pragma.archetype.domain.model.ddd.AggregateDefinition;
+import com.pragma.archetype.domain.model.ddd.BoundedContext;
 import com.pragma.archetype.domain.model.project.ArchitectureType;
 import com.pragma.archetype.domain.model.project.Framework;
 import com.pragma.archetype.domain.model.project.Paradigm;
@@ -24,7 +29,8 @@ public record ProjectConfig(
     String pluginVersion,
     LocalDateTime createdAt,
     boolean adaptersAsModules,
-    Map<String, String> dependencyOverrides) {
+    Map<String, String> dependencyOverrides,
+    List<BoundedContext> boundedContexts) {
 
   private static final String DEFAULT_PLUGIN_VERSION = "0.1.0-SNAPSHOT";
 
@@ -57,6 +63,33 @@ public record ProjectConfig(
     if (dependencyOverrides == null) {
       dependencyOverrides = Map.of();
     }
+
+    boundedContexts = boundedContexts == null ? List.of() : List.copyOf(boundedContexts);
+  }
+
+  /** Context that declares the aggregate, if any. */
+  public Optional<BoundedContext> contextOfAggregate(String aggregateName) {
+    return boundedContexts.stream()
+        .filter(context -> context.findAggregate(aggregateName).isPresent())
+        .findFirst();
+  }
+
+  /** This configuration with the aggregate declared in the context (created if missing). */
+  public ProjectConfig withAggregate(String contextName, AggregateDefinition aggregate) {
+    List<BoundedContext> updated = new ArrayList<>();
+    boolean found = false;
+    for (BoundedContext context : boundedContexts) {
+      if (context.name().equals(contextName)) {
+        updated.add(context.withAggregate(aggregate));
+        found = true;
+      } else {
+        updated.add(context);
+      }
+    }
+    if (!found) {
+      updated.add(new BoundedContext(contextName, List.of(aggregate)));
+    }
+    return toBuilder().boundedContexts(updated).build();
   }
 
   /**

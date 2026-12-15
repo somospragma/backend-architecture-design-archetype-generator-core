@@ -7,6 +7,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.pragma.archetype.domain.model.ddd.AggregateDefinition;
+import com.pragma.archetype.domain.model.ddd.DomainPackages;
 import com.pragma.archetype.application.port.out.AdapterDiscoveryPort;
 import com.pragma.archetype.application.usecase.AbstractGenerateAdapterUseCase;
 import com.pragma.archetype.domain.model.adapter.AdapterDirection;
@@ -746,6 +748,26 @@ public class UnifiedAdapterGenerator {
         data.put("useCaseInputPorts", true);
       }
 
+      // A DDD aggregate lives in <model>.<context>.<aggregate>: point the
+      // templates there and tell them how to build one in tests
+      String entityName = config.getEntityName();
+      if (direction == AdapterDirection.OUTPUT && entityName != null) {
+        projectConfig.contextOfAggregate(entityName).ifPresent(context -> {
+          AggregateDefinition aggregate = context.findAggregate(entityName).orElseThrow();
+          data.put("modelPackage", DomainPackages.aggregatePackage(
+              (String) data.get("modelPackage"), context.name(), entityName));
+          data.put("aggregate", true);
+          data.put("sampleId", switch (aggregate.idType()) {
+            case "Long" -> "1L";
+            case "UUID" -> "java.util.UUID.randomUUID()";
+            default -> "\"test-id\"";
+          });
+          data.put("aggregateFields", aggregate.fields().stream()
+              .map(field -> Map.<String, Object>of("name", field.name(), "defaultValue", defaultValue(field.type())))
+              .toList());
+        });
+      }
+
       // Type entry points inject: the input port when the architecture has
       // them, the use case class itself otherwise
       String useCaseName = config.getUseCaseName();
@@ -759,6 +781,19 @@ public class UnifiedAdapterGenerator {
     }
 
     return data;
+  }
+
+  /** Java literal a test passes for a field it does not care about. */
+  private static String defaultValue(String type) {
+    return switch (type) {
+      case "boolean" -> "false";
+      case "char" -> "'\\0'";
+      case "byte", "short", "int" -> "0";
+      case "long" -> "0L";
+      case "float" -> "0f";
+      case "double" -> "0d";
+      default -> "null";
+    };
   }
 
   /**

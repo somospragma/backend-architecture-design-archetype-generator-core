@@ -13,6 +13,8 @@ import org.gradle.api.tasks.options.Option;
 import com.pragma.archetype.application.generator.EntityGenerator;
 import com.pragma.archetype.application.usecase.GenerateEntityUseCaseImpl;
 import com.pragma.archetype.domain.model.config.ProjectConfig;
+import com.pragma.archetype.domain.model.ddd.BoundedContext;
+import com.pragma.archetype.domain.model.ddd.DomainPackages;
 import com.pragma.archetype.domain.model.entity.EntityConfig;
 import com.pragma.archetype.domain.model.entity.EntityField;
 import com.pragma.archetype.domain.model.validation.ValidationResult;
@@ -38,6 +40,7 @@ public class GenerateEntityTask extends DefaultTask {
   private String entityName = "";
   private String fields = "";
   private String packageName = "";
+  private String context = "";
   private boolean hasId = true;
   private String idType = "String";
 
@@ -61,6 +64,17 @@ public class GenerateEntityTask extends DefaultTask {
     return fields;
   }
 
+  @Option(option = "context", description = "Bounded context of the aggregate (default: from the project name, e.g. payments-service -> payments)")
+  public void setContext(String context) {
+    this.context = context;
+  }
+
+  @Input
+  @Optional
+  public String getContext() {
+    return context;
+  }
+
   @Option(option = "packageName", description = "Package name (optional, auto-detected from .cleanarch.yml)")
   public void setPackageName(String packageName) {
     this.packageName = packageName;
@@ -72,7 +86,7 @@ public class GenerateEntityTask extends DefaultTask {
     return packageName;
   }
 
-  @Option(option = "hasId", description = "Whether entity has an ID field (default: true)")
+  @Option(option = "hasId", description = "Deprecated: an aggregate root always has an id")
   public void setHasId(boolean hasId) {
     this.hasId = hasId;
   }
@@ -94,7 +108,7 @@ public class GenerateEntityTask extends DefaultTask {
 
   @TaskAction
   public void generateEntity() {
-    getLogger().lifecycle("Generating entity: {}", entityName);
+    getLogger().lifecycle("Generating aggregate: {}", entityName);
 
     try {
       // 1. Validate project configuration exists
@@ -120,8 +134,11 @@ public class GenerateEntityTask extends DefaultTask {
       // 4. Parse fields
       List<EntityField> entityFields = parseFields(fields);
 
-      // 5. Filter out 'id' field if hasId is true (to avoid duplication)
-      if (hasId) {
+      // 5. An aggregate always has an id: drop an 'id' field to avoid duplication
+      if (!hasId) {
+        getLogger().warn("--hasId=false is ignored: an aggregate root always has an id");
+      }
+      {
         entityFields = entityFields.stream()
             .filter(field -> !field.name().equalsIgnoreCase("id"))
             .toList();
@@ -134,6 +151,7 @@ public class GenerateEntityTask extends DefaultTask {
           .hasId(hasId)
           .idType(idType)
           .packageName(resolvedPackageName)
+          .context(resolveContext())
           .build();
 
       // 7. Setup dependencies (reuse instances from validation)
@@ -166,6 +184,21 @@ public class GenerateEntityTask extends DefaultTask {
       getLogger().error("✗ Error generating entity: {}", e.getMessage());
       throw new RuntimeException("Entity generation failed", e);
     }
+  }
+
+  /** The given context, or the default one derived from the project name. */
+  private String resolveContext() {
+    if (context != null && !context.isBlank()) {
+      return context.trim();
+    }
+    Path projectPath = getProject().getProjectDir().toPath();
+    return new YamlConfigurationAdapter().readConfiguration(projectPath)
+        .map(config -> config.contextOfAggregate(entityName)
+            .map(BoundedContext::name)
+            .orElseGet(() -> config.boundedContexts().size() == 1
+                ? config.boundedContexts().get(0).name()
+                : DomainPackages.defaultContext(config.name())))
+        .orElse("core");
   }
 
   /**
