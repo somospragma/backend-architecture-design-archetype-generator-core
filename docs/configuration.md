@@ -24,6 +24,15 @@ templates:
   localPath: null  # Set path for developer mode
   cache: true
 
+# Domain model: written by generateEntity (DDD)
+domain:
+  contexts:
+    - name: catalog
+      aggregates:
+        - name: Product
+          idType: String
+          fields: [name:String, price:BigDecimal]
+
 # Dependency overrides (optional)
 dependencyOverrides:
   spring-boot: 3.2.0
@@ -50,6 +59,10 @@ dependencyOverrides:
 - **pluginVersion**: Version of the plugin used
 - **createdAt**: Project creation timestamp
 - **adaptersAsModules**: Whether adapters should be separate modules (for multi-module architectures)
+
+### Domain Configuration
+
+- **domain.contexts**: bounded contexts of the service and their aggregates. `generateEntity` adds them; adapters and the DDD tasks read them to find each aggregate's package (`<basePackage>.domain.model.<context>.<aggregate>`). Projects created before plugin 1.2.0 have no `domain` section and keep their entities in `domain.model`.
 
 ### Template Configuration
 

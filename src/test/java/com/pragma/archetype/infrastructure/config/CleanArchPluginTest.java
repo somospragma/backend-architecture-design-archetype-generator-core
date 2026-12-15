@@ -11,7 +11,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.pragma.archetype.infrastructure.adapter.in.gradle.ClearTemplateCacheTask;
+import com.pragma.archetype.infrastructure.adapter.in.gradle.GenerateDomainEventTask;
 import com.pragma.archetype.infrastructure.adapter.in.gradle.GenerateEntityTask;
+import com.pragma.archetype.infrastructure.adapter.in.gradle.GenerateValueObjectTask;
 import com.pragma.archetype.infrastructure.adapter.in.gradle.GenerateInputAdapterTask;
 import com.pragma.archetype.infrastructure.adapter.in.gradle.GenerateOutputAdapterTask;
 import com.pragma.archetype.infrastructure.adapter.in.gradle.GenerateUseCaseTask;
@@ -67,7 +69,20 @@ class CleanArchPluginTest {
     Task task = project.getTasks().findByName("generateEntity");
     assertInstanceOf(GenerateEntityTask.class, task);
     assertEquals("clean architecture", task.getGroup());
-    assertEquals("Generate a domain entity", task.getDescription());
+    assertEquals("Generate an aggregate root and its creation event", task.getDescription());
+  }
+
+  @Test
+  void apply_shouldRegisterDddTasksByTheirOwnName() {
+    plugin.apply(project);
+
+    // --name must not override Task.getName(): the tasks stay findable
+    Task valueObject = project.getTasks().findByName("generateValueObject");
+    Task domainEvent = project.getTasks().findByName("generateDomainEvent");
+    assertInstanceOf(GenerateValueObjectTask.class, valueObject);
+    assertInstanceOf(GenerateDomainEventTask.class, domainEvent);
+    assertEquals("generateValueObject", valueObject.getName());
+    assertEquals("generateDomainEvent", domainEvent.getName());
   }
 
   @Test

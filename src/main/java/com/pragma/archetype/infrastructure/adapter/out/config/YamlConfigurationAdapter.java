@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +18,9 @@ import org.slf4j.LoggerFactory;
 import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.Yaml;
 
+import com.pragma.archetype.domain.model.ddd.AggregateDefinition;
+import com.pragma.archetype.domain.model.ddd.BoundedContext;
+import com.pragma.archetype.domain.model.entity.EntityField;
 import com.pragma.archetype.domain.model.config.ProjectConfig;
 import com.pragma.archetype.domain.model.config.TemplateConfig;
 import com.pragma.archetype.domain.model.config.TemplateMode;
@@ -419,7 +423,75 @@ public class YamlConfigurationAdapter implements ConfigurationPort {
         .createdAt(createdAt)
         .adaptersAsModules(adaptersAsModules != null && adaptersAsModules)
         .dependencyOverrides(dependencyOverrides)
+        .boundedContexts(parseBoundedContexts(data.get("domain")))
         .build();
+  }
+
+  /**
+   * Reads the domain section:
+   *
+   * <pre>
+   * domain:
+   *   contexts:
+   *     - name: catalog
+   *       aggregates:
+   *         - name: Product
+   *           idType: String
+   *           fields: [name:String, price:Double]
+   * </pre>
+   */
+  @SuppressWarnings("unchecked")
+  private List<BoundedContext> parseBoundedContexts(Object domainSection) {
+    if (!(domainSection instanceof Map<?, ?> domain)
+        || !(domain.get("contexts") instanceof List<?> contexts)) {
+      return List.of();
+    }
+    List<BoundedContext> result = new ArrayList<>();
+    for (Object item : contexts) {
+      if (!(item instanceof Map<?, ?> context) || !(context.get("name") instanceof String contextName)) {
+        continue;
+      }
+      List<AggregateDefinition> aggregates = new ArrayList<>();
+      if (context.get("aggregates") instanceof List<?> aggregateList) {
+        for (Object aggregateItem : aggregateList) {
+          if (aggregateItem instanceof Map<?, ?> aggregate && aggregate.get("name") instanceof String aggregateName) {
+            List<EntityField> fields = new ArrayList<>();
+            if (aggregate.get("fields") instanceof List<?> fieldList) {
+              for (Object field : fieldList) {
+                String[] parts = String.valueOf(field).split(":", 2);
+                if (parts.length == 2) {
+                  fields.add(new EntityField(parts[0].trim(), parts[1].trim(), false));
+                }
+              }
+            }
+            aggregates.add(new AggregateDefinition(aggregateName, (String) aggregate.get("idType"), fields));
+          }
+        }
+      }
+      result.add(new BoundedContext(contextName, aggregates));
+    }
+    return result;
+  }
+
+  private Map<String, Object> domainSection(List<BoundedContext> boundedContexts) {
+    List<Map<String, Object>> contexts = new ArrayList<>();
+    for (BoundedContext context : boundedContexts) {
+      List<Map<String, Object>> aggregates = new ArrayList<>();
+      for (AggregateDefinition aggregate : context.aggregates()) {
+        Map<String, Object> aggregateMap = new LinkedHashMap<>();
+        aggregateMap.put("name", aggregate.name());
+        aggregateMap.put("idType", aggregate.idType());
+        aggregateMap.put("fields", aggregate.fields().stream().map(f -> f.name() + ":" + f.type()).toList());
+        aggregates.add(aggregateMap);
+      }
+      Map<String, Object> contextMap = new LinkedHashMap<>();
+      contextMap.put("name", context.name());
+      contextMap.put("aggregates", aggregates);
+      contexts.add(contextMap);
+    }
+    Map<String, Object> domain = new LinkedHashMap<>();
+    domain.put("contexts", contexts);
+    return domain;
   }
 
   /**
@@ -447,6 +519,11 @@ public class YamlConfigurationAdapter implements ConfigurationPort {
     // Dependency overrides section (if present)
     if (config.dependencyOverrides() != null && !config.dependencyOverrides().isEmpty()) {
       data.put("dependencyOverrides", config.dependencyOverrides());
+    }
+
+    // Domain section: bounded contexts and their aggregates (if any)
+    if (!config.boundedContexts().isEmpty()) {
+      data.put("domain", domainSection(config.boundedContexts()));
     }
 
     return data;

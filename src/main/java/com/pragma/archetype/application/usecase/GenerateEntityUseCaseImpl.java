@@ -5,6 +5,8 @@ import java.util.List;
 
 import com.pragma.archetype.application.generator.EntityGenerator;
 import com.pragma.archetype.domain.model.config.ProjectConfig;
+import com.pragma.archetype.domain.model.ddd.AggregateDefinition;
+import com.pragma.archetype.domain.model.ddd.DomainPackages;
 import com.pragma.archetype.domain.model.entity.EntityConfig;
 import com.pragma.archetype.domain.model.file.GeneratedFile;
 import com.pragma.archetype.domain.model.validation.ValidationResult;
@@ -48,11 +50,26 @@ public class GenerateEntityUseCaseImpl implements GenerateEntityUseCase {
           .orElseThrow(() -> new RuntimeException(
               "Project configuration not found. Run 'initCleanArch' first."));
 
-      // 3. Generate entity
-      List<GeneratedFile> files = generator.generateEntity(projectPath, projectConfig, config);
+      // 3. The aggregate belongs to one context only
+      if (!DomainPackages.isValidContextName(config.context())) {
+        return GenerationResult.failure(List.of(
+            "Invalid bounded context '" + config.context()
+                + "': use one lowercase word (letters and digits), other than 'shared'"));
+      }
+      var declaredIn = projectConfig.contextOfAggregate(config.name());
+      if (declaredIn.isPresent() && !declaredIn.get().name().equals(config.context())) {
+        return GenerationResult.failure(List.of(
+            "Aggregate " + config.name() + " already exists in context " + declaredIn.get().name()));
+      }
 
-      // 4. Write files
+      // 4. Generate the aggregate and write it
+      List<GeneratedFile> files = generator.generateEntity(projectPath, projectConfig, config);
       fileSystemPort.writeFiles(files);
+
+      // 5. Declare it in .cleanarch.yml: adapters and use cases find it there
+      configurationPort.writeConfiguration(projectPath, projectConfig.withAggregate(
+          config.context(),
+          new AggregateDefinition(config.name(), config.idType(), config.fields())));
 
       return GenerationResult.success(files);
 

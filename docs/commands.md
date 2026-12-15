@@ -51,6 +51,53 @@ Enter base package: com.example.userservice
 ✓ Project initialized successfully!
 ```
 
+## generateEntity
+
+Generates an **aggregate root** (DDD) and its creation event in a bounded context, and declares it in `.cleanarch.yml`.
+
+**Usage:**
+```bash
+./gradlew generateEntity --name=Product --fields=name:String,price:BigDecimal --context=catalog
+```
+
+| Option | Required | Description |
+|---|---|---|
+| `--name` | yes | Aggregate root class, PascalCase |
+| `--fields` | yes | Fields of the root: `name:Type,other:Type` (the id is added for you) |
+| `--context` | no | Bounded context, one lowercase word. Default: the context of the only declared one, or the project name without a service suffix (`payments-service` → `payments`) |
+| `--idType` | no | `String` (default, a UUID string), `UUID` or `Long` (given to `create`) |
+
+**Generated files** (package `<base>.domain.model`):
+- `<context>/<aggregate>/Product.java`: the root. Behaviour methods, getters, no setters; `create(...)` raises `ProductCreated`; the public constructor rebuilds an existing one.
+- `<context>/<aggregate>/ProductCreated.java`: the creation event (a record).
+- `shared/AggregateRoot.java`, `shared/DomainEvent.java`, `shared/DomainException.java`: the shared kernel, the first time.
+
+Driven adapters generated with `--entity=Product` import the aggregate from its package.
+
+## generateValueObject
+
+Generates a value object: an immutable record that validates its values in the constructor.
+
+```bash
+./gradlew generateValueObject --name=Money --fields=amount:BigDecimal,currency:String --aggregate=Product
+```
+
+- `--aggregate`: puts it in the aggregate's package.
+- `--context`: puts it in the context's package, shared by its aggregates.
+- With neither, it uses the only declared aggregate; with several, the task fails and lists them.
+
+## generateDomainEvent
+
+Generates a domain event: a record implementing `DomainEvent`, with its `occurredOn` instant. Name it in past tense.
+
+```bash
+./gradlew generateDomainEvent --name=ProductPriceChanged --fields=productId:String,price:BigDecimal --aggregate=Product
+```
+
+`--fields` is optional; `--aggregate` and `--context` work as in `generateValueObject`.
+
+The generated projects include `DddRulesTest` (ArchUnit): bounded contexts and aggregates do not depend on each other, aggregates have no public setters, and value objects and events are immutable. See [the design](design/ddd-bian-iso20022.md).
+
 ## generateOutputAdapter
 
 Generates a driven adapter (output adapter) for external dependencies.

@@ -2,6 +2,23 @@
 
 Cambios del plugin `co.com.pragma.archetype-generator`. Las plantillas tienen sus propias versiones en el [repositorio de templates](https://github.com/somospragma/backend-architecture-design-archetype-generator-templates/tags).
 
+## Sin publicar
+
+### Agregado
+
+- **DDD en el dominio.** `generateEntity` genera un agregado: la raíz con comportamiento y sin setters, su evento de creación y, la primera vez, el núcleo compartido (`AggregateRoot`, `DomainEvent`, `DomainException`). Vive en `domain.model.<contexto>.<agregado>` y queda declarado en la sección `domain` de `.cleanarch.yml`.
+- `generateEntity --context` elige el contexto delimitado. Por defecto sale del nombre del proyecto (`payments-service` → `payments`).
+- `generateValueObject` y `generateDomainEvent` generan value objects y eventos de dominio de un agregado o de un contexto.
+- Los adaptadores de salida importan el agregado desde su paquete.
+
+### Cambiado
+
+- `generateEntity --hasId=false` se ignora: un agregado siempre tiene id.
+
+### Al actualizar
+
+- Las entidades que ya existen en `domain.model` no cambian ni quedan bajo las reglas DDD; las nuevas salen como agregados.
+
 ## 1.1.2 — 2026-12-13
 
 ### Seguridad

@@ -19,7 +19,8 @@ public record EntityConfig(
         List<EntityField> fields,
         boolean hasId,
         String idType,
-        String packageName) {
+        String packageName,
+        String context) {
 
     private static final boolean DEFAULT_HAS_ID = true;
     private static final String DEFAULT_ID_TYPE = "String";
