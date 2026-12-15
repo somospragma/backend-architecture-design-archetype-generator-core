@@ -11,7 +11,7 @@ basePackage: com.example.myservice
 architecture: hexagonal-single
 paradigm: reactive
 framework: spring
-pluginVersion: 1.1.2
+pluginVersion: 1.2.0
 createdAt: 2024-01-15T10:30:00
 adaptersAsModules: false
 

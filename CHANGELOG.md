@@ -2,7 +2,7 @@
 
 Cambios del plugin `co.com.pragma.archetype-generator`. Las plantillas tienen sus propias versiones en el [repositorio de templates](https://github.com/somospragma/backend-architecture-design-archetype-generator-templates/tags).
 
-## Sin publicar
+## 1.2.0 — 2026-12-15
 
 ### Agregado
 
@@ -15,8 +15,13 @@ Cambios del plugin `co.com.pragma.archetype-generator`. Las plantillas tienen su
 
 - `generateEntity --hasId=false` se ignora: un agregado siempre tiene id.
 
+### Corregido
+
+- `generateEntity` usaba la plantilla reactiva también en proyectos imperativos.
+
 ### Al actualizar
 
+- Necesita templates `v1.0.7` o posterior, que es lo que el plugin descarga por defecto. Si fijaste `templates.version` en `.cleanarch.yml`, súbelo a `v1.0.7`.
 - Las entidades que ya existen en `domain.model` no cambian ni quedan bajo las reglas DDD; las nuevas salen como agregados.
 
 ## 1.1.2 — 2026-12-13
