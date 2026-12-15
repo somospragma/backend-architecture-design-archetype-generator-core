@@ -3,7 +3,7 @@ plugins {
     `maven-publish`
     signing
     id("com.gradle.plugin-publish") version "2.2.1"
-    id("org.sonarqube") version "7.5.0.8588"
+    id("org.sonarqube") version "7.6.0.18749"
     jacoco
     pmd
     kotlin("jvm") version "1.9.25"
@@ -45,12 +45,12 @@ dependencies {
     
     // Logging
     implementation("org.slf4j:slf4j-api:2.0.20")
-    implementation("ch.qos.logback:logback-classic:1.6.6")
+    implementation("ch.qos.logback:logback-classic:1.6.8")
     
     // Testing - JUnit
-    testImplementation("org.junit.jupiter:junit-jupiter:5.14.4")
-    testImplementation("org.mockito:mockito-core:5.24.0")
-    testImplementation("org.mockito:mockito-junit-jupiter:5.24.0")
+    testImplementation("org.junit.jupiter:junit-jupiter:5.14.5")
+    testImplementation("org.mockito:mockito-core:5.25.0")
+    testImplementation("org.mockito:mockito-junit-jupiter:5.25.0")
     testImplementation("org.assertj:assertj-core:3.27.7")
     
     // Testing - MockWebServer for HTTP tests
