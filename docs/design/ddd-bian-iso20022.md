@@ -1,0 +1,145 @@
+# Diseño: DDD, BIAN e ISO 20022
+
+Estado: **aprobado** (2026-12-14). Implementación por fases, ver [Fases](#fases).
+
+Este documento recoge las decisiones de arquitectura para que el generador produzca dominios DDD y, de forma opcional, servicios alineados con BIAN e ISO 20022. Las mismas reglas aplican a los arquetipos fijos que se mantienen a mano en otros repositorios.
+
+## Principio general
+
+- **DDD es obligatorio** en todo proyecto generado.
+- **BIAN e ISO 20022 son opcionales e independientes:** un proyecto puede usar los dos, uno solo o ninguno.
+- **Un solo modelo de dominio:** contexto → agregados → operaciones. BIAN no cambia la estructura; solo define de dónde salen los nombres.
+
+## DDD (siempre)
+
+### Estructura
+
+- Cada microservicio corresponde a un **contexto delimitado** (bounded context). Puede alojar más de uno cuando hay una razón justificada, pero cada contexto queda aislado en su propio paquete.
+- El dominio se organiza en paquetes por contexto y, dentro de cada contexto, por agregado. Se usa paquete por agregado aunque haya uno solo, para agregar otros sin reorganizar.
+
+```
+domain/model/
+  shared/           núcleo compartido: AggregateRoot, DomainEvent, DomainException
+  <contexto>/
+    <agregado>/     raíz, entidades internas, value objects y eventos
+domain/ports/       un puerto de repositorio por agregado: I<Agregado>Gateway
+```
+
+### Modelo
+
+- **Agregados:** la raíz concentra el comportamiento y protege sus invariantes. No expone setters públicos ni usa anotaciones de framework (Lombok `@Data`, JPA, Spring). Las entidades internas solo se alcanzan a través de la raíz.
+- **Value objects:** inmutables y autovalidados al construirse (`record` de Java).
+- **Eventos de dominio y excepciones de dominio** forman parte del modelo.
+- **Repositorios:** un puerto de repositorio por agregado (`I<Agregado>Gateway`, en el paquete de puertos), nunca por entidad interna.
+
+### Reglas entre agregados y contextos
+
+- Un agregado referencia a otro solo por su identificador, nunca por la clase.
+- Un contexto no depende de otro; se comunican por puertos o eventos de dominio.
+- Si el micro usa un agregado que vive en otro micro, solo conoce su identificador y un puerto de salida (por ejemplo, un cliente REST).
+- **Un agregado repartido en varios micros:** cada micro declara el agregado con las operaciones que implementa, y solo genera e implementa esas.
+
+### Pruebas de arquitectura
+
+Los proyectos generados incluyen reglas ArchUnit que verifican:
+
+- el dominio no depende de frameworks;
+- los agregados solo se referencian por identificador;
+- ningún contexto depende de otro;
+- los value objects son inmutables.
+
+### Sin BIAN
+
+Los nombres de contextos, agregados y operaciones los define el equipo con el lenguaje ubicuo del negocio. Solo se valida que sean identificadores Java válidos. Las rutas REST siguen una convención simple de recursos, por ejemplo `POST /pagos` y `GET /pagos/{id}`.
+
+## BIAN (opcional)
+
+### Versión y fuente
+
+- **BIAN v14**, la última publicada.
+- Fuente oficial: [`bian-official/public`](https://github.com/bian-official/public), carpeta `release14.0.0/apis-iso20022_ext-ddd/oas3/yamls`. Son 259 service domains en OpenAPI, con licencia Apache 2.0. Cada uno se publica como *"BIAN Service Domain (expanded with ISO20022) | DDD Bounded Context"*.
+
+### Correspondencia con DDD
+
+| BIAN | DDD |
+|---|---|
+| Service domain | Contexto delimitado |
+| Control record (CR) | Agregado raíz principal del service domain |
+| Behavior qualifier (BQ) | Agregado adicional del service domain |
+| Operación de servicio (Initiate, Update, Retrieve, Exchange, Execute, ...) | Caso de uso |
+
+Los nombres del CR y de los BQ salen de la especificación: cada operación del OpenAPI está etiquetada como `CR (DDD Aggregate) - <nombre>` o `BQ (DDD Aggregate) - <nombre>`. Ejemplo, `PaymentOrderInitiation`:
+
+| Agregado | Tipo | Operaciones |
+|---|---|---|
+| PaymentOrderInitiationTransaction | CR | Initiate, Update, Retrieve |
+| Compliance | BQ | Retrieve |
+| Confirmation | BQ | Retrieve |
+| OrderInitiation | BQ | Exchange, Retrieve |
+
+### Reglas
+
+- Los nombres no se inventan: service domain, CR, BQ y operaciones salen del catálogo oficial v14.
+- Por defecto se implementa **solo el control record**. Los behavior qualifiers se agregan cuando el negocio los necesita.
+- Las rutas REST son las de la especificación del service domain, por ejemplo `PUT /PaymentOrderInitiation/{paymentorderinitiationid}/OrderInitiation/{orderinitiationid}/Exchange`.
+- Se permite más de un service domain por micro, cada uno aislado como contexto independiente. La recomendación es uno por micro.
+- La documentación del micro indica qué service domain, qué agregados (CR o BQ) y qué operaciones implementa.
+
+## ISO 20022 (opcional)
+
+- Los mensajes ISO 20022 (`pain`, `pacs`, `camt`, ...) viven solo en infraestructura, como **capa anticorrupción**. El dominio nunca conoce su estructura.
+- El dominio usa value objects de negocio con las validaciones del estándar: monto con moneda, moneda ISO 4217, IBAN, BIC.
+- Mapeadores en infraestructura traducen entre mensajes ISO 20022 y el modelo de dominio.
+- Implementación por etapas: primero con una librería existente (candidata: prowide-iso20022, sujeta a revisar licencia y mantenimiento) y después desde los XSD oficiales. El cambio no toca el dominio.
+- Con BIAN, los tipos ISO 20022 que referencia la especificación v14 son la base de los value objects.
+
+## En el generador
+
+### Configuración
+
+Todo queda declarado en `.cleanarch.yml`. Con BIAN:
+
+```yaml
+standards:
+  bian:
+    version: "14.0"
+    serviceDomains:
+      - name: PaymentOrderInitiation
+        aggregates:
+          - name: PaymentOrderInitiationTransaction
+            operations: [Initiate, Update, Retrieve]
+          - name: OrderInitiation
+            operations: [Exchange]
+  iso20022:
+    enabled: true
+```
+
+Sin BIAN, la misma estructura con nombres propios (contexto, agregados, operaciones).
+
+### Catálogo BIAN
+
+- Un script del repositorio de templates descarga los OpenAPI de v14 y genera un catálogo por service domain: nombre, descripción, agregados (CR o BQ), operaciones con su ruta y tipos ISO 20022.
+- El catálogo se versiona con los tags de templates. El plugin no consulta a BIAN en tiempo de ejecución.
+- Se redistribuye bajo Apache 2.0, citando la fuente.
+
+### Flujo
+
+Las tareas de Gradle no son interactivas (y deben funcionar en CI), así que el generador no pregunta: valida y, si falta un dato o es ambiguo, falla con un mensaje que lista las opciones.
+
+1. **Descubrir** (funciona antes del init, solo lee el catálogo): buscar service domains y ver sus agregados y operaciones.
+2. **Crear el proyecto**: el init recibe contexto o service domain, agregados y operaciones, y los valida contra el catálogo. Un nombre inexistente falla con sugerencias. Sin agregados indicados, toma solo el CR; sin operaciones, todas las del agregado.
+3. **Crecer**: comandos para añadir un service domain o un agregado, también validados.
+4. **Generar endpoints**: el contexto y el agregado se infieren si solo hay uno; si hay varios, hay que indicarlos. Una operación no declarada por el micro se rechaza.
+
+Opcional: un configurador web en el site que use el mismo catálogo y entregue el comando de init listo para copiar.
+
+### Compatibilidad
+
+Los cambios son aditivos: un proyecto sin la sección `standards` sigue funcionando igual. Se publicarían como plugin 1.2.0 y templates v1.1.0, verificando antes el `schemaVersion` del contrato de templates.
+
+## Fases
+
+1. **DDD base:** templates de agregados, value objects, eventos y excepciones de dominio, puerto de repositorio por agregado, reglas ArchUnit y comandos para generarlos.
+2. **Mecanismo de estándares:** sección `standards` en `.cleanarch.yml`, opciones del init y carpeta de estándares en templates.
+3. **ISO 20022:** value objects del estándar, mensajes con la librería, mapeadores y reglas de aislamiento.
+4. **BIAN v14:** catálogo, comandos de descubrimiento, validación y rutas oficiales.
