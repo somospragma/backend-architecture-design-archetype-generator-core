@@ -18,9 +18,11 @@ Este documento recoge las decisiones de arquitectura para que el generador produ
 - El dominio se organiza en paquetes por contexto y, dentro de cada contexto, por agregado. Se usa paquete por agregado aunque haya uno solo, para agregar otros sin reorganizar.
 
 ```
-domain/
+domain/model/
+  shared/           núcleo compartido: AggregateRoot, DomainEvent, DomainException
   <contexto>/
-    <agregado>/     raíz, entidades internas, value objects, eventos, excepciones, puerto de repositorio
+    <agregado>/     raíz, entidades internas, value objects y eventos
+domain/ports/       un puerto de repositorio por agregado: I<Agregado>Gateway
 ```
 
 ### Modelo
@@ -28,7 +30,7 @@ domain/
 - **Agregados:** la raíz concentra el comportamiento y protege sus invariantes. No expone setters públicos ni usa anotaciones de framework (Lombok `@Data`, JPA, Spring). Las entidades internas solo se alcanzan a través de la raíz.
 - **Value objects:** inmutables y autovalidados al construirse (`record` de Java).
 - **Eventos de dominio y excepciones de dominio** forman parte del modelo.
-- **Repositorios:** un puerto de repositorio por agregado, nunca por entidad interna.
+- **Repositorios:** un puerto de repositorio por agregado (`I<Agregado>Gateway`, en el paquete de puertos), nunca por entidad interna.
 
 ### Reglas entre agregados y contextos
 
