@@ -15,12 +15,14 @@ import static org.mockito.Mockito.when;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -29,6 +31,9 @@ import com.pragma.archetype.domain.model.adapter.AdapterDirection;
 import com.pragma.archetype.domain.model.adapter.AdapterMetadata;
 import com.pragma.archetype.domain.model.adapter.TemplateFile;
 import com.pragma.archetype.domain.model.config.ProjectConfig;
+import com.pragma.archetype.domain.model.ddd.AggregateDefinition;
+import com.pragma.archetype.domain.model.ddd.BoundedContext;
+import com.pragma.archetype.domain.model.entity.EntityField;
 import com.pragma.archetype.domain.model.structure.StructureMetadata;
 import com.pragma.archetype.domain.port.out.PathResolver;
 import com.pragma.archetype.domain.port.out.TemplateRepository;
@@ -249,6 +254,63 @@ class UnifiedAdapterGeneratorTest {
 
     // Then
     assertFalse(result.stream().anyMatch(file -> file.path().getFileName().toString().equals("IUserGateway.java")));
+  }
+
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.CsvSource({
+      "Long, 1L",
+      "UUID, java.util.UUID.randomUUID()",
+      "String, \"test-id\""
+  })
+  void shouldPointOutputAdapterAtDeclaredAggregate(String idType, String sampleId) {
+    var fields = List.of(
+        new EntityField("name", "String", true),
+        new EntityField("active", "boolean", false),
+        new EntityField("initial", "char", false),
+        new EntityField("stock", "int", false),
+        new EntityField("views", "long", false),
+        new EntityField("ratio", "float", false),
+        new EntityField("price", "double", false));
+    var context = new BoundedContext("catalog",
+        List.of(new AggregateDefinition("User", idType, fields)));
+    when(projectConfig.contextOfAggregate("User")).thenReturn(Optional.of(context));
+    stubOutputAdapter();
+
+    generator.generate(Path.of("/test"),
+        createTestConfig("UserRepository", "postgresql", AdapterDirection.OUTPUT),
+        AdapterDirection.OUTPUT, structureMetadata, projectConfig);
+
+    var data = captureTemplateData();
+    assertEquals("com.test.domain.model.catalog.user", data.get("modelPackage"));
+    assertEquals(true, data.get("aggregate"));
+    assertEquals(sampleId, data.get("sampleId"));
+    @SuppressWarnings("unchecked")
+    var defaults = ((List<Map<String, Object>>) data.get("aggregateFields")).stream()
+        .map(f -> f.get("name") + "=" + f.get("defaultValue"))
+        .toList();
+    assertEquals(List.of("name=null", "active=false", "initial='\\0'", "stock=0",
+        "views=0L", "ratio=0f", "price=0d"), defaults);
+  }
+
+  @Test
+  void shouldKeepFlatModelPackageForUndeclaredEntity() {
+    when(projectConfig.contextOfAggregate("User")).thenReturn(Optional.empty());
+    stubOutputAdapter();
+
+    generator.generate(Path.of("/test"),
+        createTestConfig("UserRepository", "postgresql", AdapterDirection.OUTPUT),
+        AdapterDirection.OUTPUT, structureMetadata, projectConfig);
+
+    var data = captureTemplateData();
+    assertEquals("com.test.domain.model", data.get("modelPackage"));
+    assertFalse(data.containsKey("aggregate"));
+  }
+
+  @SuppressWarnings("unchecked")
+  private Map<String, Object> captureTemplateData() {
+    ArgumentCaptor<Map<String, Object>> captor = ArgumentCaptor.forClass(Map.class);
+    verify(templateRepository, org.mockito.Mockito.atLeastOnce()).processTemplate(anyString(), captor.capture());
+    return captor.getAllValues().get(0);
   }
 
   private static final String GATEWAY_TEMPLATE = "frameworks/spring/imperative/domain/Gateway.java.ftl";
