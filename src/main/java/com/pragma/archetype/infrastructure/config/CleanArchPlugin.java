@@ -13,7 +13,9 @@ import com.pragma.archetype.infrastructure.adapter.in.gradle.GenerateOutputAdapt
 import com.pragma.archetype.infrastructure.adapter.in.gradle.GenerateUseCaseTask;
 import com.pragma.archetype.infrastructure.adapter.in.gradle.InitCleanArchTask;
 import com.pragma.archetype.infrastructure.adapter.in.gradle.ListComponentsTask;
+import com.pragma.archetype.infrastructure.adapter.in.gradle.ListServiceDomainsTask;
 import com.pragma.archetype.infrastructure.adapter.in.gradle.ListStandardsTask;
+import com.pragma.archetype.infrastructure.adapter.in.gradle.ShowServiceDomainTask;
 import com.pragma.archetype.infrastructure.adapter.in.gradle.UpdateTemplatesTask;
 import com.pragma.archetype.infrastructure.adapter.in.gradle.ValidateStructureTask;
 import com.pragma.archetype.infrastructure.adapter.in.gradle.ValidateTemplatesTask;
@@ -40,6 +42,16 @@ public class CleanArchPlugin implements Plugin<Project> {
     project.getTasks().register("addStandard", AddStandardTask.class, task -> {
       task.setGroup("clean architecture");
       task.setDescription("Add an optional standard to an existing project");
+    });
+
+    project.getTasks().register("listServiceDomains", ListServiceDomainsTask.class, task -> {
+      task.setGroup("clean architecture");
+      task.setDescription("Search the BIAN service domains");
+    });
+
+    project.getTasks().register("showServiceDomain", ShowServiceDomainTask.class, task -> {
+      task.setGroup("clean architecture");
+      task.setDescription("Show the aggregates and operations of a BIAN service domain");
     });
 
     // Register generateEntity task

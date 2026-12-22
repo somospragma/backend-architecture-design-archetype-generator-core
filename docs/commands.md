@@ -36,6 +36,34 @@ DDD is not in the list: every project has it. The standards come from the templa
 
 BIAN is next; see the [phases of the design](design/ddd-bian-iso20022.md#fases).
 
+## listServiceDomains
+
+Searches the BIAN v14 service domains, to know which one your microservice implements. It works before `initCleanArch`. Creating a project from a service domain comes later; see the [phases of the design](design/ddd-bian-iso20022.md#fases).
+
+```bash
+./gradlew listServiceDomains --search=payment
+```
+
+| Option | Required | Description |
+|---|---|---|
+| `--search` | no | Words to look for in the name, the description and the aggregates. All of them must match. BIAN is in English. Without it, the 258 service domains are listed |
+
+The ones that match by name come first. The catalog comes with the templates (`v1.0.12` or later), so the plugin never calls BIAN.
+
+## showServiceDomain
+
+Shows a service domain: its aggregates, the operations of each one with their official routes, and the ISO 20022 types it uses.
+
+```bash
+./gradlew showServiceDomain --name=PaymentOrderInitiation
+```
+
+| Option | Required | Description |
+|---|---|---|
+| `--name` | yes | Service domain, ignoring case and spaces. An unknown name fails with the closest ones |
+
+`CR` is the control record, the main aggregate; `BQ` are the behavior qualifiers, the additional ones. An aggregate whose BIAN name is not valid in Java shows both names. BIAN publishes no operations for 16 service domains, and no control record for three (`FiduciaryAgreement`, `InteractiveHelp` and `PartyAssetDirectory`); the command says so.
+
 ## addStandard
 
 Adds a standard to a project that already exists: its files, its dependencies and its entry in `.cleanarch.yml`.

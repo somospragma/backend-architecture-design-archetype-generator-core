@@ -57,7 +57,7 @@ Los nombres de contextos, agregados y operaciones los define el equipo con el le
 ### Versión y fuente
 
 - **BIAN v14**, la última publicada.
-- Fuente oficial: [`bian-official/public`](https://github.com/bian-official/public), carpeta `release14.0.0/apis-iso20022_ext-ddd/oas3/yamls`. Son 259 service domains en OpenAPI, con licencia Apache 2.0. Cada uno se publica como *"BIAN Service Domain (expanded with ISO20022) | DDD Bounded Context"*.
+- Fuente oficial: [`bian-official/public`](https://github.com/bian-official/public), carpeta `release14.0.0/apis-iso20022_ext-ddd/oas3/yamls`. Son 258 service domains en OpenAPI, con licencia Apache 2.0. Cada uno se publica como *"BIAN Service Domain (expanded with ISO20022) | DDD Bounded Context"*.
 
 ### Correspondencia con DDD
 
@@ -133,13 +133,14 @@ Sin BIAN, la misma estructura con nombres propios (contexto, agregados, operacio
 - Un script del repositorio de templates descarga los OpenAPI de v14 y genera un catálogo por service domain: nombre, descripción, agregados (CR o BQ), operaciones con su ruta y tipos ISO 20022.
 - El catálogo se versiona con los tags de templates. El plugin no consulta a BIAN en tiempo de ejecución.
 - Se redistribuye bajo Apache 2.0, citando la fuente.
+- Si el nombre de un agregado no es válido en Java (`SecuritySpin-OffAction`), el catálogo guarda uno válido y conserva el oficial. Las rutas no cambian.
 
 ### Flujo
 
 Las tareas de Gradle no son interactivas (y deben funcionar en CI), así que el generador no pregunta: valida y, si falta un dato o es ambiguo, falla con un mensaje que lista las opciones.
 
-1. **Descubrir** (funciona antes del init, solo lee el catálogo): buscar service domains y ver sus agregados y operaciones.
-2. **Crear el proyecto**: el init recibe contexto o service domain, agregados y operaciones, y los valida contra el catálogo. Un nombre inexistente falla con sugerencias. Sin agregados indicados, toma solo el CR; sin operaciones, todas las del agregado.
+1. **Descubrir** (funciona antes del init, solo lee el catálogo): `listServiceDomains --search` busca service domains y `showServiceDomain --name` muestra sus agregados, operaciones y rutas.
+2. **Crear el proyecto**: el init recibe contexto o service domain, agregados y operaciones, y los valida contra el catálogo. Un nombre inexistente falla con sugerencias. Sin agregados indicados, toma solo el CR; sin operaciones, todas las del agregado. Tres service domains no tienen CR (`FiduciaryAgreement`, `InteractiveHelp` y `PartyAssetDirectory`): ahí hay que indicar los agregados. Otros 16 no publican operaciones: se pueden buscar, pero crear un proyecto con ellos falla.
 3. **Crecer**: comandos para añadir un service domain o un agregado, también validados.
 4. **Generar endpoints**: el contexto y el agregado se infieren si solo hay uno; si hay varios, hay que indicarlos. Una operación no declarada por el micro se rechaza.
 

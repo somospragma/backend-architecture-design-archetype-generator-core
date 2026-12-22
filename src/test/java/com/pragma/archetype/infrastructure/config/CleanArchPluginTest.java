@@ -46,6 +46,8 @@ class CleanArchPluginTest {
     assertNotNull(project.getTasks().findByName("updateTemplates"));
     assertNotNull(project.getTasks().findByName("clearTemplateCache"));
     assertNotNull(project.getTasks().findByName("validateTemplates"));
+    assertNotNull(project.getTasks().findByName("listServiceDomains"));
+    assertNotNull(project.getTasks().findByName("showServiceDomain"));
   }
 
   @Test
