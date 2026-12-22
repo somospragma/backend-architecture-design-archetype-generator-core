@@ -127,7 +127,7 @@ public class EntityGenerator {
   }
 
   /** Shared kernel files that do not exist yet. */
-  private List<GeneratedFile> sharedKernel(Path projectPath, ProjectConfig projectConfig, String modelPackage) {
+  List<GeneratedFile> sharedKernel(Path projectPath, ProjectConfig projectConfig, String modelPackage) {
     String sharedPackage = DomainPackages.sharedPackage(modelPackage);
     Map<String, Object> context = new HashMap<>();
     context.put("sharedPackage", sharedPackage);

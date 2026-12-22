@@ -3,6 +3,7 @@ package com.pragma.archetype.domain.service;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -83,15 +84,34 @@ public class BuildFileMerger {
    * @throws IllegalArgumentException if there is no top-level dependencies block
    */
   public String addDependency(String buildFileContent, String configuration, String coordinate) {
-    String statement = configuration + "(\"" + coordinate + "\")";
+    return addDependency(buildFileContent, configuration, coordinate, List.of());
+  }
+
+  /** Same as above, leaving out the transitive libraries of {@code excludedGroups}. */
+  public String addDependency(
+      String buildFileContent, String configuration, String coordinate, List<String> excludedGroups) {
+    String exclusions = excludedGroups.stream()
+        .map(group -> "        exclude(group = \"" + group + "\")\n")
+        .collect(Collectors.joining());
+    return addStatement(buildFileContent, configuration + "(\"" + coordinate + "\")",
+        exclusions.isEmpty() ? "" : " {\n" + exclusions + "    }");
+  }
+
+  /** Same as {@link #addDependency}, on another module of the project such as {@code :helpers}. */
+  public String addProjectDependency(String buildFileContent, String module) {
+    return addStatement(buildFileContent, "implementation(project(\"" + module + "\"))", "");
+  }
+
+  private static String addStatement(String buildFileContent, String statement, String configurationBlock) {
     if (buildFileContent.contains(" " + statement)) {
       return buildFileContent;
     }
     Matcher block = DEPENDENCIES_BLOCK.matcher(buildFileContent);
     if (!block.find()) {
-      throw new IllegalArgumentException("No dependencies block in build.gradle.kts to add " + coordinate);
+      throw new IllegalArgumentException("No dependencies block in build.gradle.kts to add " + statement);
     }
-    return buildFileContent.substring(0, block.end()) + "\n    " + statement + buildFileContent.substring(block.end());
+    return buildFileContent.substring(0, block.end()) + "\n    " + statement + configurationBlock
+        + buildFileContent.substring(block.end());
   }
 
   /**

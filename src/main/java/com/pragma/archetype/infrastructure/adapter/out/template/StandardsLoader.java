@@ -64,7 +64,8 @@ public class StandardsLoader {
               text(entry, "package")))
           .toList();
       List<StandardDependency> dependencies = entries(data, "dependencies").stream()
-          .map(entry -> new StandardDependency(StandardLayer.fromValue(text(entry, "layer")), coordinate(entry)))
+          .map(entry -> new StandardDependency(StandardLayer.fromValue(text(entry, "layer")), coordinate(entry),
+              texts(entry, "excludeGroups")))
           .toList();
       return new StandardDefinition(name, files, dependencies);
     });
@@ -113,6 +114,17 @@ public class StandardsLoader {
       result.add(map);
     }
     return result;
+  }
+
+  private static List<String> texts(Map<?, ?> entry, String key) {
+    Object value = entry.get(key);
+    if (value == null) {
+      return List.of();
+    }
+    if (!(value instanceof List<?> list)) {
+      throw new IllegalArgumentException("'" + key + "' must be a list");
+    }
+    return list.stream().map(String::valueOf).toList();
   }
 
   private static String text(Map<?, ?> entry, String key) {

@@ -60,7 +60,7 @@ architectures/{type}/project/
 standards/index.yml              standards the plugin offers
 standards/{name}/standard.yml    files (with their layer) and dependencies
 ```
-The plugin places each file by its layer (`domain`, `infrastructure`, `test`) in the modules of the project's architecture. Infrastructure files go under `<base>.infrastructure.standards`, a package the architecture tests know. The format is in the [templates README](https://github.com/somospragma/backend-architecture-design-archetype-generator-templates#readme).
+The plugin places each file by its layer (`domain`, `infrastructure`, `test`) in the modules of the project's architecture. Infrastructure files go under `<base>.infrastructure.standards`, a package the architecture tests know. In `hexagonal-multi-granular` that is the `helpers` module, which the application and the adapters generated afterwards depend on. The format is in the [templates README](https://github.com/somospragma/backend-architecture-design-archetype-generator-templates#readme).
 
 ## Metadata Format
 

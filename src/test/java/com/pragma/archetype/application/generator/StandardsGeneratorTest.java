@@ -48,6 +48,7 @@ class StandardsGeneratorTest {
         architecture: single
         multiModule: false
         adapterPaths: {driven: "infrastructure/driven-adapters/{name}"}
+        entityModule: domain
         moduleMetadata:
           - {name: domain, path: ".", packageTypes: {model: domain/model}}
         """);
@@ -55,6 +56,7 @@ class StandardsGeneratorTest {
         architecture: multi
         multiModule: true
         resourcesPath: infrastructure/src/main/resources
+        entityModule: domain
         adapterPaths: {driven: "infrastructure/driven-adapters/{name}"}
         modules:
           - {name: domain, path: domain, packageTypes: {model: domain/model}}
@@ -65,6 +67,7 @@ class StandardsGeneratorTest {
         multiModule: true
         adaptersAsModules: true
         resourcesPath: application/app-service/src/main/resources
+        entityModule: model
         adapterPaths: {driven: "infrastructure/driven-adapters/{name}"}
         modules:
           - {name: model, path: domain/model, packageTypes: {model: domain/model}}
@@ -83,12 +86,16 @@ class StandardsGeneratorTest {
           - {source: Mapper.java.ftl, layer: infrastructure}
           - {source: MapperTest.java.ftl, layer: test, package: iso}
         dependencies:
-          - {layer: infrastructure, group: g, artifact: messages, versionRef: messages}
+          - {layer: infrastructure, group: g, artifact: messages, versionRef: messages, excludeGroups: [old.xml]}
           - {layer: test, group: g, artifact: managed}
         """);
     write(templates, "standards/iso/domain/Iban.java.ftl", "package ${packageName};\n");
     write(templates, "standards/iso/Mapper.java.ftl", "package ${packageName};\nimport ${modelPackage}.shared.iso.Iban;\n");
     write(templates, "standards/iso/MapperTest.java.ftl", "package ${packageName};\nimport ${infrastructurePackage}.Mapper;\n");
+
+    for (String type : List.of("AggregateRoot", "DomainEvent", "DomainException")) {
+      write(templates, "common/domain/ddd/" + type + ".java.ftl", "package ${sharedPackage};\n");
+    }
 
     repository = new FreemarkerTemplateRepository(templates);
     generator = new StandardsGenerator(repository, new LocalFileSystemAdapter());
@@ -105,7 +112,10 @@ class StandardsGeneratorTest {
     assertThat(files).extracting(file -> project.relativize(file.path()).toString().replace('\\', '/')).containsExactly(
         domain + "src/main/java/co/pagos/domain/model/shared/iso/Iban.java",
         infrastructure + "src/main/java/co/pagos/infrastructure/standards/Mapper.java",
-        test + "src/test/java/co/pagos/iso/MapperTest.java");
+        test + "src/test/java/co/pagos/iso/MapperTest.java",
+        domain + "src/main/java/co/pagos/domain/model/shared/AggregateRoot.java",
+        domain + "src/main/java/co/pagos/domain/model/shared/DomainEvent.java",
+        domain + "src/main/java/co/pagos/domain/model/shared/DomainException.java");
     assertThat(files.get(0).content()).contains("package co.pagos.domain.model.shared.iso;");
     assertThat(files.get(1).content()).contains("import co.pagos.domain.model.shared.iso.Iban;");
   }
@@ -119,9 +129,19 @@ class StandardsGeneratorTest {
     generator.addDependencies(project, config("granular"), List.of("iso"));
 
     assertThat(Files.readString(project.resolve("infrastructure/helpers/build.gradle.kts")))
-        .endsWith("\ndependencies {\n    implementation(\"g:messages:9.1\")\n}\n");
+        .endsWith("\ndependencies {\n    implementation(\"g:messages:9.1\") {\n        exclude(group = \"old.xml\")\n    }\n}\n");
     assertThat(Files.readString(project.resolve("application/app-service/build.gradle.kts")))
-        .endsWith("\ndependencies {\n    testImplementation(\"g:managed\")\n}\n");
+        .endsWith("\ndependencies {\n    implementation(project(\":helpers\"))\n    testImplementation(\"g:managed\")\n}\n");
+  }
+
+  @Test
+  void keepsTheSharedKernelTheProjectHas() throws IOException {
+    write(project, "src/main/java/co/pagos/domain/model/shared/DomainException.java", "mine");
+
+    List<GeneratedFile> files = generator.render(project, config("single"), List.of("iso"), Map.of());
+
+    assertThat(files).extracting(file -> file.path().getFileName().toString())
+        .contains("AggregateRoot.java").doesNotContain("DomainException.java");
   }
 
   @Test
@@ -151,7 +171,7 @@ class StandardsGeneratorTest {
     var useCase = new AddStandardUseCaseImpl(
         new ProjectGenerator(repository, new LocalFileSystemAdapter()), configuration);
 
-    assertThat(useCase.execute(project, "iso")).hasSize(3).allMatch(file -> Files.exists(file.path()));
+    assertThat(useCase.execute(project, "iso")).hasSize(6).allMatch(file -> Files.exists(file.path()));
 
     assertThat(configuration.readConfiguration(project).orElseThrow().activeStandards()).containsExactly("iso");
     assertThat(Files.readString(project.resolve("build.gradle.kts"))).contains("implementation(\"g:messages:9.1\")");

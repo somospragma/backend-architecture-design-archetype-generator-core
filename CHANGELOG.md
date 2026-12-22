@@ -6,7 +6,8 @@ Cambios del plugin `co.com.pragma.archetype-generator`. Las plantillas tienen su
 
 ### Agregado
 
-- **Estándares opcionales.** El mecanismo sobre el que llegarán ISO 20022 y BIAN: los estándares se definen en templates (`standards/`) y el plugin ubica sus archivos y dependencias según la arquitectura. Las plantillas actuales aún no traen ninguno.
+- **Estándares opcionales.** Se definen en templates (`standards/`) y el plugin ubica sus archivos y dependencias según la arquitectura. Si el estándar agrega clases al dominio, también genera el núcleo compartido (`DomainException`...) cuando falta.
+- **ISO 20022**, el primer estándar: value objects de negocio (`Money`, `Iban`, `Bic`...) y traductores de `pain.001` y `pacs.008`, con la librería aislada en infraestructura. Ver la [guía](docs/iso20022.md).
 - `initCleanArch --standards` los incluye al crear el proyecto. También se pueden declarar antes en la sección `standards` de `.cleanarch.yml`.
 - `listStandards` muestra los disponibles y `addStandard` agrega uno a un proyecto existente.
 

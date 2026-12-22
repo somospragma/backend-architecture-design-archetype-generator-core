@@ -479,6 +479,7 @@ public class UnifiedAdapterGenerator {
     data.put(BASE_PACKAGE_KEY, projectConfig.basePackage());
     data.put("direction", direction.name().toLowerCase());
     data.put(VARIABLE_PARADIGM, config.getParadigm());
+    data.put("standards", projectConfig.activeStandards());
 
     String templatePath = "architectures/" + projectConfig.architecture().getValue()
         + "/modules/adapter-build.gradle.kts.ftl";
