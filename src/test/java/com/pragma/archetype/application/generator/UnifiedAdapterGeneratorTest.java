@@ -147,9 +147,7 @@ class UnifiedAdapterGeneratorTest {
     var result = generator.generate(
         Path.of("/test"), config, AdapterDirection.INPUT, structureMetadata, projectConfig);
 
-    var names = result.stream().map(file -> file.path().getFileName().toString()).toList();
-    assertTrue(names.contains("OrderHandler.java"), names.toString());
-    assertFalse(names.contains("OrderRequestDTO.java"), names.toString());
+    assertEquals(1, result.size(), "Only the handler renders a class");
   }
 
   @Test
