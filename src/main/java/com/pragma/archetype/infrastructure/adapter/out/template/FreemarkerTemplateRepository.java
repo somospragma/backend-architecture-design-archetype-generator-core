@@ -18,6 +18,9 @@ import org.slf4j.LoggerFactory;
 import com.pragma.archetype.domain.model.config.TemplateConfig;
 import com.pragma.archetype.domain.model.template.TemplatesContract;
 import com.pragma.archetype.domain.model.project.ArchitectureType;
+import com.pragma.archetype.domain.model.bian.BianCatalog;
+import com.pragma.archetype.domain.model.bian.ServiceDomain;
+import com.pragma.archetype.domain.model.bian.ServiceDomainSummary;
 import com.pragma.archetype.domain.model.standard.StandardDefinition;
 import com.pragma.archetype.domain.model.standard.StandardSummary;
 import com.pragma.archetype.domain.model.structure.StructureMetadata;
@@ -60,6 +63,7 @@ public class FreemarkerTemplateRepository implements TemplateRepository, Templat
   private final TemplateVersionsLoader versionsLoader;
   private final ArchitectureIndexLoader architectureIndexLoader;
   private final StandardsLoader standardsLoader;
+  private final BianCatalogLoader bianCatalogLoader = new BianCatalogLoader(this);
   private boolean compatibilityChecked;
   private AdapterMetadataLoader adapterMetadataLoader;
   private final TemplateSourceResolver sourceResolver;
@@ -280,6 +284,18 @@ public class FreemarkerTemplateRepository implements TemplateRepository, Templat
   public StandardDefinition loadStandard(String name) {
     ensureCompatibleTemplates();
     return standardsLoader.load(name);
+  }
+
+  @Override
+  public BianCatalog loadBianCatalog() {
+    ensureCompatibleTemplates();
+    return bianCatalogLoader.load();
+  }
+
+  @Override
+  public ServiceDomain loadServiceDomain(ServiceDomainSummary summary) {
+    ensureCompatibleTemplates();
+    return bianCatalogLoader.load(summary);
   }
 
   /**

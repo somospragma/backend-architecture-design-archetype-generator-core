@@ -3,6 +3,9 @@ package com.pragma.archetype.domain.port.out;
 import java.nio.file.Path;
 import java.util.Map;
 
+import com.pragma.archetype.domain.model.bian.BianCatalog;
+import com.pragma.archetype.domain.model.bian.ServiceDomain;
+import com.pragma.archetype.domain.model.bian.ServiceDomainSummary;
 import com.pragma.archetype.domain.model.project.ArchitectureType;
 import com.pragma.archetype.domain.model.standard.StandardDefinition;
 import com.pragma.archetype.domain.model.standard.StandardSummary;
@@ -110,6 +113,20 @@ public interface TemplateRepository {
    * @throws TemplateNotFoundException if its standard.yml is missing or invalid
    */
   StandardDefinition loadStandard(String name);
+
+  /**
+   * The BIAN service domains the templates know.
+   *
+   * @throws TemplateNotFoundException if they have no catalog, or it is invalid
+   */
+  BianCatalog loadBianCatalog();
+
+  /**
+   * Aggregates and operations of a service domain of the catalog.
+   *
+   * @throws TemplateNotFoundException if its file is missing or invalid
+   */
+  ServiceDomain loadServiceDomain(ServiceDomainSummary summary);
 
   /**
    * Loads adapter metadata for a given adapter using framework-aware structure.

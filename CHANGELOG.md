@@ -8,6 +8,7 @@ Cambios del plugin `co.com.pragma.archetype-generator`. Las plantillas tienen su
 
 - `generateUseCase` genera los métodos de `--methods`, con sus tipos: importa los agregados y value objects del dominio y, en reactivo, devuelve `Mono` o `Flux`. Un tipo que no existe en el proyecto sale como `Object`, con un aviso.
 - `generateInputAdapter --type=rest` publica los endpoints de `--endpoints`, con sus parámetros y un registro propio por cada petición y respuesta.
+- `listServiceDomains` busca entre los 258 service domains de BIAN v14 y `showServiceDomain` muestra los agregados, operaciones y rutas de uno. Funcionan antes de crear el proyecto y necesitan templates `v1.0.12` o posterior.
 
 ### Cambiado
 
