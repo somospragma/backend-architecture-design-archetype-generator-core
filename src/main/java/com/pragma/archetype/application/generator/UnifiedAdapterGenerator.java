@@ -261,12 +261,12 @@ public class UnifiedAdapterGenerator {
     String suffix = getAdapterSuffix(metadata);
 
     // Iterate over all discovered templates (main + secondary)
-    for (TemplateFile templateFile : metadata.getDiscoveredTemplates()) {
-      // Skip non-main/non-secondary templates (e.g., test, config, entity)
+    // Other types (e.g., test, config, entity) are not adapter classes
+    List<TemplateFile> classTemplates = metadata.getDiscoveredTemplates().stream()
+        .filter(template -> "main".equals(template.getType()) || "secondary".equals(template.getType()))
+        .toList();
+    for (TemplateFile templateFile : classTemplates) {
       String templateType = templateFile.getType();
-      if (!"main".equals(templateType) && !"secondary".equals(templateType)) {
-        continue;
-      }
 
       // Build template path
       String adapterDir = resolveAdapterDirectory(direction);

@@ -64,7 +64,7 @@ final class JavaTypes {
     }
     int open = type.indexOf('<');
     if (open < 0) {
-      if (!type.matches("[A-Za-z_$][\\w$]*(\\.[A-Za-z_$][\\w$]*)*")) {
+      if (!type.matches("[A-Za-z_$][\\w$]*+(?:\\.[A-Za-z_$][\\w$]*+)*+")) {
         throw new IllegalArgumentException("Invalid type: " + text);
       }
       return new Type(type, List.of(), arraySuffix);

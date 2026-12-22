@@ -162,9 +162,10 @@ public class GenerateUseCaseTask extends DefaultTask {
       if (result.success()) {
         List<String> missing = new DomainTypeResolver(projectPath, structureMetadata).missingTypes(useCaseMethods);
         if (!missing.isEmpty()) {
+          String names = String.join(", ", missing);
           getLogger().warn("⚠ Not found in the domain, generated as Object: {}. "
               + "Create them with generateEntity or generateValueObject and use them in {}.",
-              String.join(", ", missing), useCaseName);
+              names, useCaseName);
         }
         getLogger().lifecycle("✓ Use case generated successfully!");
         getLogger().lifecycle("  Generated {} file(s)", result.generatedFiles().size());

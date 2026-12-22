@@ -28,6 +28,7 @@ final class RestRoutes {
   private static final Pattern PATH_VARIABLE = Pattern.compile("\\{([^/{}]+)}");
   private static final Pattern RECORD_SUFFIX = Pattern.compile("(?<=.)(Request|Response|DTO|Dto)$");
 
+  private static final String TEXT = "String";
   private static final Set<String> READ_FROM_TEXT = Set.of(
       "Boolean", "Byte", "Short", "Integer", "Long", "Float", "Double", "BigDecimal", "BigInteger", "UUID",
       "Instant", "LocalDate", "LocalDateTime", "LocalTime", "OffsetDateTime", "ZonedDateTime", "Duration");
@@ -76,7 +77,7 @@ final class RestRoutes {
     Map<String, String> pathVariables = new LinkedHashMap<>();
     Matcher matcher = PATH_VARIABLE.matcher(endpoint.path());
     while (matcher.find()) {
-      pathVariables.put(matcher.group(1), "String");
+      pathVariables.put(matcher.group(1), TEXT);
     }
 
     List<Map<String, Object>> query = new ArrayList<>();
@@ -125,9 +126,9 @@ final class RestRoutes {
   private String simple(EndpointParameter parameter) {
     JavaTypes.Type type = JavaTypes.parse(parameter.type());
     Set<String> typeImports = new TreeSet<>();
-    String rendered = JavaTypes.renderBoxed(type, name -> new JavaTypes.Reference("String", null), typeImports);
+    String rendered = JavaTypes.renderBoxed(type, name -> new JavaTypes.Reference(TEXT, null), typeImports);
     if (!READ_FROM_TEXT.contains(rendered)) {
-      return "String";
+      return TEXT;
     }
     imports.addAll(typeImports);
     return rendered;
@@ -141,7 +142,7 @@ final class RestRoutes {
 
   private static Map<String, Object> parameter(String name, String type) {
     StringBuilder variable = new StringBuilder();
-    for (String word : name.split("[^A-Za-z0-9_]+")) {
+    for (String word : name.split("\\W+")) {
       variable.append(variable.isEmpty() ? word : capitalize(word));
     }
     if (!SourceVersion.isName(variable)) {
