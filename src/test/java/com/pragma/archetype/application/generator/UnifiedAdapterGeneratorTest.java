@@ -133,6 +133,24 @@ class UnifiedAdapterGeneratorTest {
   }
 
   @Test
+  void shouldSkipTemplatesThatRenderNothing() {
+    var config = createTestConfig("Order", "rest", AdapterDirection.INPUT);
+    when(adapterDiscovery.adapterExists(anyString(), any(), anyString(), anyString())).thenReturn(true);
+    when(adapterDiscovery.findAdapter(anyString(), any(), anyString(), anyString()))
+        .thenReturn(Optional.of(adapterMetadata));
+    when(adapterMetadata.getDiscoveredTemplates()).thenReturn(List.of(
+        TemplateFile.builder().name("Handler.java.ftl").type("main").destination("{name}Handler.java").build(),
+        TemplateFile.builder().name("RequestDTO.java.ftl").type("secondary").destination("{name}RequestDTO.java").build()));
+    when(templateRepository.processTemplate(org.mockito.ArgumentMatchers.endsWith("RequestDTO.java.ftl"), anyMap()))
+        .thenReturn("\n");
+
+    var result = generator.generate(
+        Path.of("/test"), config, AdapterDirection.INPUT, structureMetadata, projectConfig);
+
+    assertEquals(1, result.size(), "Only the handler renders a class");
+  }
+
+  @Test
   void shouldGenerateOutputAdapterInPlace() {
     // Given
     var config = createTestConfig("UserRepository", "postgresql", AdapterDirection.OUTPUT);
