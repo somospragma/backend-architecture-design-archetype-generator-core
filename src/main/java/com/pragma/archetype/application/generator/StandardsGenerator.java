@@ -34,11 +34,13 @@ public class StandardsGenerator {
 
   private final TemplateRepository templateRepository;
   private final FileSystemPort fileSystemPort;
+  private final EntityGenerator entityGenerator;
   private final BuildFileMerger buildFileMerger = new BuildFileMerger();
 
   public StandardsGenerator(TemplateRepository templateRepository, FileSystemPort fileSystemPort) {
     this.templateRepository = templateRepository;
     this.fileSystemPort = fileSystemPort;
+    this.entityGenerator = new EntityGenerator(templateRepository, fileSystemPort);
   }
 
   /**
@@ -59,7 +61,8 @@ public class StandardsGenerator {
   }
 
   /**
-   * Renders the files of the standards, without writing them.
+   * Renders the files of the standards, without writing them, plus the shared
+   * kernel of the domain if a standard adds to the domain and it is missing.
    *
    * @param context template variables of the project
    * @throws IllegalStateException if a file already exists
@@ -98,10 +101,23 @@ public class StandardsGenerator {
     if (!existing.isEmpty()) {
       throw new IllegalStateException("These files already exist: " + existing);
     }
+    if (names.stream().anyMatch(this::addsToTheDomain)) {
+      files.addAll(entityGenerator.sharedKernel(
+          projectPath, config, layerPackage(structure, config, StandardLayer.DOMAIN)));
+    }
     return files;
   }
 
-  /** Adds the libraries of the standards to the build files of their modules. */
+  private boolean addsToTheDomain(String standard) {
+    return templateRepository.loadStandard(standard).files().stream()
+        .anyMatch(file -> file.layer() == StandardLayer.DOMAIN);
+  }
+
+  /**
+   * Adds the libraries of the standards to the build files of their modules.
+   * When the infrastructure of the standards is a module of its own, the
+   * application module depends on it.
+   */
   public void addDependencies(Path projectPath, ProjectConfig config, Collection<String> names) {
     if (names.isEmpty()) {
       return;
@@ -115,8 +131,14 @@ public class StandardsGenerator {
         String content = updated.computeIfAbsent(buildFile, fileSystemPort::readFile);
         updated.put(buildFile, buildFileMerger.addDependency(content,
             dependency.layer() == StandardLayer.TEST ? "testImplementation" : "implementation",
-            dependency.coordinate()));
+            dependency.coordinate(), dependency.excludedGroups()));
       }
+    }
+    String infrastructureModule = modulePath(structure, StandardLayer.INFRASTRUCTURE);
+    if (!infrastructureModule.equals(structure.applicationModulePath())) {
+      Path buildFile = projectPath.resolve(structure.applicationModulePath()).resolve("build.gradle.kts").normalize();
+      updated.put(buildFile, buildFileMerger.addProjectDependency(
+          updated.computeIfAbsent(buildFile, fileSystemPort::readFile), ":" + SHARED_INFRASTRUCTURE_MODULE));
     }
     updated.forEach((path, content) -> fileSystemPort.writeFile(GeneratedFile.create(path, content)));
   }

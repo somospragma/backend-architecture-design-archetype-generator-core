@@ -61,7 +61,9 @@ class StandardsLoaderTest {
       "files: [{source: A.java.ftl, layer: domain, package: Bad-One}] | Invalid package",
       "dependencies: [{layer: domain, group: g, artifact: a}]         | the domain has no dependencies",
       "dependencies: [{layer: test, group: g}]                        | needs 'group' and 'artifact'",
-      "dependencies: [{layer: test, group: g, artifact: a, versionRef: x}] | Unknown versionRef 'x'" })
+      "dependencies: [{layer: test, group: g, artifact: a, versionRef: x}] | Unknown versionRef 'x'",
+      "dependencies: [{layer: test, group: g, artifact: a, excludeGroups: b}] | 'excludeGroups' must be a list",
+      "dependencies: [{layer: test, group: g, artifact: a, excludeGroups: ['b\")']}] | Invalid group" })
   void rejectsAnInvalidDefinition(String definition, String message) {
     templates.put("standards/iso/standard.yml", definition);
     assertThatThrownBy(() -> loader.load("iso")).isInstanceOf(TemplateNotFoundException.class)

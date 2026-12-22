@@ -90,7 +90,11 @@ Los nombres del CR y de los BQ salen de la especificación: cada operación del 
 - Los mensajes ISO 20022 (`pain`, `pacs`, `camt`, ...) viven solo en infraestructura, como **capa anticorrupción**. El dominio nunca conoce su estructura.
 - El dominio usa value objects de negocio con las validaciones del estándar: monto con moneda, moneda ISO 4217, IBAN, BIC.
 - Mapeadores en infraestructura traducen entre mensajes ISO 20022 y el modelo de dominio.
-- Implementación por etapas: primero con una librería existente (candidata: prowide-iso20022, sujeta a revisar licencia y mantenimiento) y después desde los XSD oficiales. El cambio no toca el dominio.
+- Implementación por etapas: primero con una librería existente y después desde los XSD oficiales. El cambio no toca el dominio.
+- Librería: **Prowide ISO 20022**, revisada el 2026-12-22. Licencia Apache 2.0, versión de diciembre de 2026, sin vulnerabilidades conocidas. En contra: pesa unos 57 MB porque trae todos los mensajes.
+- Los value objects van directamente en `domain.model.shared`: las reglas de DDD permiten a todo agregado usar ese paquete, pero no uno dentro de él.
+- Una cuenta es un IBAN o un número propio del banco, porque Colombia y otros países no usan IBAN.
+- Primeros mensajes: `pain.001.001.09` y `pacs.008.001.08`. El detalle está en la [guía](../iso20022.md).
 - Con BIAN, los tipos ISO 20022 que referencia la especificación v14 son la base de los value objects.
 
 ## En el generador

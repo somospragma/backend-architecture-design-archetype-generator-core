@@ -23,13 +23,18 @@ The project name is the one in `settings.gradle.kts`. The task writes the projec
 
 ## listStandards
 
-Lists the optional standards the templates provide, such as ISO 20022 or BIAN once they ship, and marks the ones the project uses. It works before `initCleanArch`.
+Lists the optional standards the templates provide, such as ISO 20022, and marks the ones the project uses. It works before `initCleanArch`.
 
 ```bash
 ./gradlew listStandards
 ```
 
-DDD is not in the list: every project has it. The standards come from the templates, so a new one needs a new templates release, not a plugin release. The current templates provide none yet; see the [phases of the design](design/ddd-bian-iso20022.md#fases).
+DDD is not in the list: every project has it. The standards come from the templates, so a new one needs a new templates release, not a plugin release. 
+| Standard | What it adds |
+|---|---|
+| `iso20022` | Value objects (`Money`, `Iban`, `Bic`...) and mappers for `pain.001` and `pacs.008`. See the [guide](iso20022.md) |
+
+BIAN is next; see the [phases of the design](design/ddd-bian-iso20022.md#fases).
 
 ## addStandard
 
