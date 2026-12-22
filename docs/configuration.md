@@ -33,6 +33,11 @@ domain:
           idType: String
           fields: [name:String, price:BigDecimal]
 
+# Optional standards: written by initCleanArch --standards and addStandard
+standards:
+  iso20022:        # a name listed by listStandards
+    enabled: true
+
 # Dependency overrides (optional)
 dependencyOverrides:
   spring-boot: 3.2.0
@@ -63,6 +68,11 @@ dependencyOverrides:
 ### Domain Configuration
 
 - **domain.contexts**: bounded contexts of the service and their aggregates. `generateEntity` adds them; adapters and the DDD tasks read them to find each aggregate's package (`<basePackage>.domain.model.<context>.<aggregate>`). Projects created before plugin 1.2.0 have no `domain` section and keep their entities in `domain.model`.
+
+### Standards Configuration
+
+- **standards**: optional standards of the project, by name. Only names that `listStandards` shows are valid. You can declare them before `initCleanArch`, which reads this section and adds them to the ones in `--standards`. In an existing project use `addStandard`: editing this section alone generates nothing.
+- **standards.\<name\>.enabled**: `false` leaves the standard out. Default: `true`. The other settings of a standard are kept as you write them.
 
 ### Template Configuration
 

@@ -55,6 +55,13 @@ adapters/{name}/
 architectures/{type}/project/
 ```
 
+### Optional Standards
+```
+standards/index.yml              standards the plugin offers
+standards/{name}/standard.yml    files (with their layer) and dependencies
+```
+The plugin places each file by its layer (`domain`, `infrastructure`, `test`) in the modules of the project's architecture. Infrastructure files go under `<base>.infrastructure.standards`, a package the architecture tests know. The format is in the [templates README](https://github.com/somospragma/backend-architecture-design-archetype-generator-templates#readme).
+
 ## Metadata Format
 
 ### metadata.yml
@@ -90,6 +97,7 @@ configurationClasses:
 - `framework`: Framework (spring, quarkus)
 - `paradigm`: Paradigm (reactive, imperative)
 - `architecture`: Architecture type
+- `standards`: Active optional standards, a list of names (project and standard templates)
 
 ### Adapter-Specific
 - `adapterName`: Adapter name

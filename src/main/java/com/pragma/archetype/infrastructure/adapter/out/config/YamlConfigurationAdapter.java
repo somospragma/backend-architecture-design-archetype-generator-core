@@ -180,6 +180,11 @@ public class YamlConfigurationAdapter implements ConfigurationPort {
     }
   }
 
+  @Override
+  public Map<String, Map<String, Object>> readStandards(Path projectPath) {
+    return parseStandards(readYaml(projectPath.resolve(CONFIG_FILE_NAME)).get("standards"));
+  }
+
   /**
    * Reads YAML file and returns it as a map.
    *
@@ -424,6 +429,7 @@ public class YamlConfigurationAdapter implements ConfigurationPort {
         .adaptersAsModules(adaptersAsModules != null && adaptersAsModules)
         .dependencyOverrides(dependencyOverrides)
         .boundedContexts(parseBoundedContexts(data.get("domain")))
+        .standards(parseStandards(data.get("standards")))
         .build();
   }
 
@@ -470,6 +476,37 @@ public class YamlConfigurationAdapter implements ConfigurationPort {
       }
       result.add(new BoundedContext(contextName, aggregates));
     }
+    return result;
+  }
+
+  /**
+   * Reads the standards section. Each standard keeps its settings as written,
+   * so the plugin preserves the ones it does not know:
+   *
+   * <pre>
+   * standards:
+   *   iso20022:
+   *     enabled: true
+   * </pre>
+   */
+  private static Map<String, Map<String, Object>> parseStandards(Object standardsSection) {
+    Map<String, Map<String, Object>> result = new LinkedHashMap<>();
+    if (standardsSection == null) {
+      return result;
+    }
+    if (!(standardsSection instanceof Map<?, ?> standards)) {
+      throw new IllegalArgumentException("Invalid .cleanarch.yml: 'standards' must be a map");
+    }
+    standards.forEach((name, settings) -> {
+      Map<String, Object> values = new LinkedHashMap<>();
+      if (settings instanceof Map<?, ?> map) {
+        map.forEach((key, value) -> values.put(String.valueOf(key), value));
+      } else if (settings != null) {
+        throw new IllegalArgumentException("Invalid .cleanarch.yml: 'standards." + name
+            + "' must be a map, for example 'enabled: true'");
+      }
+      result.put(String.valueOf(name), values);
+    });
     return result;
   }
 
@@ -524,6 +561,10 @@ public class YamlConfigurationAdapter implements ConfigurationPort {
     // Domain section: bounded contexts and their aggregates (if any)
     if (!config.boundedContexts().isEmpty()) {
       data.put("domain", domainSection(config.boundedContexts()));
+    }
+
+    if (!config.standards().isEmpty()) {
+      data.put("standards", config.standards());
     }
 
     return data;

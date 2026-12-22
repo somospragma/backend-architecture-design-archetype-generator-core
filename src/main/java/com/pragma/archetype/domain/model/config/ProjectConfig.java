@@ -2,10 +2,14 @@ package com.pragma.archetype.domain.model.config;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 import com.pragma.archetype.domain.model.ddd.AggregateDefinition;
 import com.pragma.archetype.domain.model.ddd.BoundedContext;
@@ -30,8 +34,10 @@ public record ProjectConfig(
     LocalDateTime createdAt,
     boolean adaptersAsModules,
     Map<String, String> dependencyOverrides,
-    List<BoundedContext> boundedContexts) {
+    List<BoundedContext> boundedContexts,
+    Map<String, Map<String, Object>> standards) {
 
+  private static final String ENABLED = "enabled";
   private static final String DEFAULT_PLUGIN_VERSION = "0.1.0-SNAPSHOT";
 
   /**
@@ -65,6 +71,27 @@ public record ProjectConfig(
     }
 
     boundedContexts = boundedContexts == null ? List.of() : List.copyOf(boundedContexts);
+    standards = standards == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(standards));
+  }
+
+  /** Standards the project uses: the declared ones, except those with {@code enabled: false}. */
+  public Set<String> activeStandards() {
+    Set<String> active = new LinkedHashSet<>();
+    standards.forEach((standard, settings) -> {
+      if (!Boolean.FALSE.equals(settings.get(ENABLED))) {
+        active.add(standard);
+      }
+    });
+    return active;
+  }
+
+  /** This configuration with the standard enabled, keeping its other settings. */
+  public ProjectConfig withStandard(String standard) {
+    Map<String, Map<String, Object>> updated = new LinkedHashMap<>(standards);
+    Map<String, Object> settings = new LinkedHashMap<>(updated.getOrDefault(standard, Map.of()));
+    settings.put(ENABLED, true);
+    updated.put(standard, settings);
+    return toBuilder().standards(updated).build();
   }
 
   /** Context that declares the aggregate, if any. */

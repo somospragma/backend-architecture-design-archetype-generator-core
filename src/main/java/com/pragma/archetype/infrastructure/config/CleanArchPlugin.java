@@ -3,6 +3,7 @@ package com.pragma.archetype.infrastructure.config;
 import org.gradle.api.Plugin;
 import org.gradle.api.Project;
 
+import com.pragma.archetype.infrastructure.adapter.in.gradle.AddStandardTask;
 import com.pragma.archetype.infrastructure.adapter.in.gradle.ClearTemplateCacheTask;
 import com.pragma.archetype.infrastructure.adapter.in.gradle.GenerateDomainEventTask;
 import com.pragma.archetype.infrastructure.adapter.in.gradle.GenerateEntityTask;
@@ -12,6 +13,7 @@ import com.pragma.archetype.infrastructure.adapter.in.gradle.GenerateOutputAdapt
 import com.pragma.archetype.infrastructure.adapter.in.gradle.GenerateUseCaseTask;
 import com.pragma.archetype.infrastructure.adapter.in.gradle.InitCleanArchTask;
 import com.pragma.archetype.infrastructure.adapter.in.gradle.ListComponentsTask;
+import com.pragma.archetype.infrastructure.adapter.in.gradle.ListStandardsTask;
 import com.pragma.archetype.infrastructure.adapter.in.gradle.UpdateTemplatesTask;
 import com.pragma.archetype.infrastructure.adapter.in.gradle.ValidateStructureTask;
 import com.pragma.archetype.infrastructure.adapter.in.gradle.ValidateTemplatesTask;
@@ -28,6 +30,16 @@ public class CleanArchPlugin implements Plugin<Project> {
     project.getTasks().register("initCleanArch", InitCleanArchTask.class, task -> {
       task.setGroup("clean architecture");
       task.setDescription("Initialize a clean architecture project");
+    });
+
+    project.getTasks().register("listStandards", ListStandardsTask.class, task -> {
+      task.setGroup("clean architecture");
+      task.setDescription("List the optional standards the templates provide");
+    });
+
+    project.getTasks().register("addStandard", AddStandardTask.class, task -> {
+      task.setGroup("clean architecture");
+      task.setDescription("Add an optional standard to an existing project");
     });
 
     // Register generateEntity task

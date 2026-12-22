@@ -18,6 +18,8 @@ import org.slf4j.LoggerFactory;
 import com.pragma.archetype.domain.model.config.TemplateConfig;
 import com.pragma.archetype.domain.model.template.TemplatesContract;
 import com.pragma.archetype.domain.model.project.ArchitectureType;
+import com.pragma.archetype.domain.model.standard.StandardDefinition;
+import com.pragma.archetype.domain.model.standard.StandardSummary;
 import com.pragma.archetype.domain.model.structure.StructureMetadata;
 import com.pragma.archetype.domain.model.validation.ValidationResult;
 import com.pragma.archetype.domain.port.out.HttpClientPort;
@@ -57,6 +59,7 @@ public class FreemarkerTemplateRepository implements TemplateRepository, Templat
   private final StructureMetadataLoader structureMetadataLoader;
   private final TemplateVersionsLoader versionsLoader;
   private final ArchitectureIndexLoader architectureIndexLoader;
+  private final StandardsLoader standardsLoader;
   private boolean compatibilityChecked;
   private AdapterMetadataLoader adapterMetadataLoader;
   private final TemplateSourceResolver sourceResolver;
@@ -75,6 +78,7 @@ public class FreemarkerTemplateRepository implements TemplateRepository, Templat
     this.structureMetadataLoader = new StructureMetadataLoader(this);
     this.versionsLoader = new TemplateVersionsLoader(this);
     this.architectureIndexLoader = new ArchitectureIndexLoader(this);
+    this.standardsLoader = new StandardsLoader(this, versionsLoader);
   }
 
   /**
@@ -115,6 +119,7 @@ public class FreemarkerTemplateRepository implements TemplateRepository, Templat
     this.structureMetadataLoader = new StructureMetadataLoader(this);
     this.versionsLoader = new TemplateVersionsLoader(this);
     this.architectureIndexLoader = new ArchitectureIndexLoader(this);
+    this.standardsLoader = new StandardsLoader(this, versionsLoader);
   }
 
   @Override
@@ -263,6 +268,18 @@ public class FreemarkerTemplateRepository implements TemplateRepository, Templat
   public List<ArchitectureType> listArchitectures() {
     ensureCompatibleTemplates();
     return architectureIndexLoader.load();
+  }
+
+  @Override
+  public List<StandardSummary> listStandards() {
+    ensureCompatibleTemplates();
+    return standardsLoader.list();
+  }
+
+  @Override
+  public StandardDefinition loadStandard(String name) {
+    ensureCompatibleTemplates();
+    return standardsLoader.load(name);
   }
 
   /**

@@ -1,6 +1,8 @@
 package com.pragma.archetype.domain.service;
 
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,6 +17,7 @@ public class BuildFileMerger {
 
   private static final Logger logger = LoggerFactory.getLogger(BuildFileMerger.class);
 
+  private static final Pattern DEPENDENCIES_BLOCK = Pattern.compile("^dependencies \\{", Pattern.MULTILINE);
   private static final String PLUGINS_BLOCK_START = "plugins {";
   private static final String BUILD_CONFIG_COMMENT = "\n// Configuration added by adapter\n";
 
@@ -68,6 +71,27 @@ public class BuildFileMerger {
     }
 
     return result.toString();
+  }
+
+  /**
+   * Adds a dependency at the start of the top-level dependencies block, unless
+   * it is already declared. Blocks inside buildscript or subprojects are
+   * ignored.
+   *
+   * @param configuration such as {@code implementation}
+   * @param coordinate    {@code group:artifact[:version]}
+   * @throws IllegalArgumentException if there is no top-level dependencies block
+   */
+  public String addDependency(String buildFileContent, String configuration, String coordinate) {
+    String statement = configuration + "(\"" + coordinate + "\")";
+    if (buildFileContent.contains(" " + statement)) {
+      return buildFileContent;
+    }
+    Matcher block = DEPENDENCIES_BLOCK.matcher(buildFileContent);
+    if (!block.find()) {
+      throw new IllegalArgumentException("No dependencies block in build.gradle.kts to add " + coordinate);
+    }
+    return buildFileContent.substring(0, block.end()) + "\n    " + statement + buildFileContent.substring(block.end());
   }
 
   /**

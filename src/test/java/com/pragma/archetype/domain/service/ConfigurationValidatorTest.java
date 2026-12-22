@@ -765,6 +765,7 @@ class ConfigurationValidatorTest {
         LocalDateTime.now(),
         false,
         Map.of(),
-        List.of());
+        List.of(),
+        Map.of());
   }
 }
