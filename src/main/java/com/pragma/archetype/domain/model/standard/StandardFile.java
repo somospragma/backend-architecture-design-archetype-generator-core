@@ -16,11 +16,11 @@ public record StandardFile(String source, StandardLayer layer, String subpackage
 
   public StandardFile {
     Objects.requireNonNull(layer, "Layer cannot be null");
-    if (source == null || !source.matches("[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*\\.java\\.ftl")) {
+    if (source == null || !source.matches("[A-Za-z0-9_-]++(/[A-Za-z0-9_-]++)*+\\.java\\.ftl")) {
       throw new IllegalArgumentException("Invalid source '" + source + "': use a relative path ending in " + EXTENSION);
     }
     subpackage = subpackage == null ? "" : subpackage;
-    if (!subpackage.isEmpty() && !subpackage.matches("[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*")) {
+    if (!subpackage.isEmpty() && !subpackage.matches("[a-z][a-z0-9_]*+(\\.[a-z][a-z0-9_]*+)*+")) {
       throw new IllegalArgumentException("Invalid package '" + subpackage + "' of " + source);
     }
   }

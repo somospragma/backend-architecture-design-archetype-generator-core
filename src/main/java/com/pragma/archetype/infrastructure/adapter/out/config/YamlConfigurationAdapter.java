@@ -41,6 +41,7 @@ public class YamlConfigurationAdapter implements ConfigurationPort {
 
   private static final Logger logger = LoggerFactory.getLogger(YamlConfigurationAdapter.class);
   private static final String CONFIG_FILE_NAME = ".cleanarch.yml";
+  private static final String STANDARDS = "standards";
   private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
 
   // Security warning comment for sensitive properties
@@ -182,7 +183,7 @@ public class YamlConfigurationAdapter implements ConfigurationPort {
 
   @Override
   public Map<String, Map<String, Object>> readStandards(Path projectPath) {
-    return parseStandards(readYaml(projectPath.resolve(CONFIG_FILE_NAME)).get("standards"));
+    return parseStandards(readYaml(projectPath.resolve(CONFIG_FILE_NAME)).get(STANDARDS));
   }
 
   /**
@@ -429,7 +430,7 @@ public class YamlConfigurationAdapter implements ConfigurationPort {
         .adaptersAsModules(adaptersAsModules != null && adaptersAsModules)
         .dependencyOverrides(dependencyOverrides)
         .boundedContexts(parseBoundedContexts(data.get("domain")))
-        .standards(parseStandards(data.get("standards")))
+        .standards(parseStandards(data.get(STANDARDS)))
         .build();
   }
 
@@ -564,7 +565,7 @@ public class YamlConfigurationAdapter implements ConfigurationPort {
     }
 
     if (!config.standards().isEmpty()) {
-      data.put("standards", config.standards());
+      data.put(STANDARDS, config.standards());
     }
 
     return data;

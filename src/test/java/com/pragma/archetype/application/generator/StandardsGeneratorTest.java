@@ -127,7 +127,9 @@ class StandardsGeneratorTest {
   @Test
   void rejectsUnknownStandardsListingTheValidOnes() {
     ProjectConfig config = config("single");
-    assertThatThrownBy(() -> generator.render(project, config, List.of("iso", "bain"), Map.of()))
+    List<String> names = List.of("iso", "bain");
+    Map<String, Object> context = Map.of();
+    assertThatThrownBy(() -> generator.render(project, config, names, context))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage("Unknown standard: bain. Valid values: iso, other");
   }
@@ -135,7 +137,8 @@ class StandardsGeneratorTest {
   @Test
   void saysWhenTheTemplatesProvideNoStandards() throws IOException {
     Files.delete(templates.resolve("standards/index.yml"));
-    assertThatThrownBy(() -> generator.requireAvailable(List.of("iso")))
+    List<String> names = List.of("iso");
+    assertThatThrownBy(() -> generator.requireAvailable(names))
         .hasMessageContaining("These templates provide no standards");
     assertThat(repository.listStandards()).isEmpty();
   }
