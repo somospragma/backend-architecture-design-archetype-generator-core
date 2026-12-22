@@ -46,6 +46,8 @@ Adds a standard to a project that already exists: its files, its dependencies an
 
 It never overwrites: if one of the files already exists, it fails and changes nothing.
 
+In a project created with a plugin older than 1.3.0, run `./gradlew validateStructure` afterwards: it regenerates the architecture tests, and the old ones do not let adapters use a standard.
+
 ## generateEntity
 
 Generates an **aggregate root** (DDD) and its creation event in a bounded context, and declares it in `.cleanarch.yml`.
