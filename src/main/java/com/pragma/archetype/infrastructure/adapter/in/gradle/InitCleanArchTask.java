@@ -32,6 +32,7 @@ public class InitCleanArchTask extends BaseCleanArchTask {
   private String paradigm = "reactive";
   private String framework = "spring";
   private String packageName;
+  private String standards = "";
 
   @Option(option = "architecture", description = "Architecture type (hexagonal-single, hexagonal-multi, onion-single, etc.)")
   public void setArchitecture(String architecture) {
@@ -73,6 +74,16 @@ public class InitCleanArchTask extends BaseCleanArchTask {
     return packageName;
   }
 
+  @Option(option = "standards", description = "Optional standards, comma separated (see listStandards)")
+  public void setStandards(String standards) {
+    this.standards = standards;
+  }
+
+  @Input
+  public String getStandards() {
+    return standards;
+  }
+
   @TaskAction
   public void initializeProject() {
     getLogger().lifecycle("Initializing clean architecture project...");
@@ -87,7 +98,7 @@ public class InitCleanArchTask extends BaseCleanArchTask {
       TemplateRepository templateRepository = createTemplateRepository();
 
       // 3. Create configuration (architectures come from the templates)
-      ProjectConfig config = createProjectConfig(templateRepository);
+      ProjectConfig config = createProjectConfig(templateRepository, configurationPort);
 
       // 4. Setup use case
       ProjectValidator validator = new ProjectValidator(fileSystemPort, configurationPort);
@@ -108,6 +119,9 @@ public class InitCleanArchTask extends BaseCleanArchTask {
         getLogger().lifecycle("  Architecture: {}", architecture);
         getLogger().lifecycle("  Paradigm: {}", paradigm);
         getLogger().lifecycle("  Framework: {}", framework);
+        if (!config.activeStandards().isEmpty()) {
+          getLogger().lifecycle("  Standards: {}", String.join(", ", config.activeStandards()));
+        }
         getLogger().lifecycle("");
         getLogger().lifecycle("Next steps:");
         getLogger().lifecycle("  1. Review the generated structure");
@@ -163,7 +177,8 @@ public class InitCleanArchTask extends BaseCleanArchTask {
   /**
    * Creates project configuration from task inputs.
    */
-  private ProjectConfig createProjectConfig(TemplateRepository templateRepository) {
+  private ProjectConfig createProjectConfig(
+      TemplateRepository templateRepository, ConfigurationPort configurationPort) {
     String projectName = getProject().getName();
     ArchitectureType archType = ArchitectureType.fromValue(architecture);
 
@@ -180,7 +195,7 @@ public class InitCleanArchTask extends BaseCleanArchTask {
     // Get plugin version from the base class method
     String pluginVersion = getPluginVersion();
 
-    return ProjectConfig.builder()
+    ProjectConfig config = ProjectConfig.builder()
         .name(projectName)
         .basePackage(packageName)
         .architecture(archType)
@@ -188,7 +203,15 @@ public class InitCleanArchTask extends BaseCleanArchTask {
         .framework(Framework.valueOf(framework.toUpperCase()))
         .pluginVersion(pluginVersion)
         .adaptersAsModules(adaptersAsModules)
+        // Standards can also be declared in .cleanarch.yml before the init
+        .standards(configurationPort.readStandards(getProject().getProjectDir().toPath()))
         .build();
+    for (String standard : standards.split(",")) {
+      if (!standard.isBlank()) {
+        config = config.withStandard(standard.trim());
+      }
+    }
+    return config;
   }
 
   /**

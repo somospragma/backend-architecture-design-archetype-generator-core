@@ -4,6 +4,8 @@ import java.nio.file.Path;
 import java.util.Map;
 
 import com.pragma.archetype.domain.model.project.ArchitectureType;
+import com.pragma.archetype.domain.model.standard.StandardDefinition;
+import com.pragma.archetype.domain.model.standard.StandardSummary;
 import com.pragma.archetype.domain.model.structure.StructureMetadata;
 
 /**
@@ -98,6 +100,16 @@ public interface TemplateRepository {
   default java.util.List<ArchitectureType> listArchitectures() {
     return java.util.List.of(ArchitectureType.values());
   }
+
+  /** Optional standards the templates provide, empty if they predate them. */
+  java.util.List<StandardSummary> listStandards();
+
+  /**
+   * What a standard adds to a project.
+   *
+   * @throws TemplateNotFoundException if its standard.yml is missing or invalid
+   */
+  StandardDefinition loadStandard(String name);
 
   /**
    * Loads adapter metadata for a given adapter using framework-aware structure.

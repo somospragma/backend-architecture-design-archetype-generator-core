@@ -24,10 +24,12 @@ public class ProjectGenerator {
 
         private final TemplateRepository templateRepository;
         private final FileSystemPort fileSystemPort;
+        private final StandardsGenerator standardsGenerator;
 
         public ProjectGenerator(TemplateRepository templateRepository, FileSystemPort fileSystemPort) {
                 this.templateRepository = templateRepository;
                 this.fileSystemPort = fileSystemPort;
+                this.standardsGenerator = new StandardsGenerator(templateRepository, fileSystemPort);
         }
 
         /**
@@ -42,6 +44,11 @@ public class ProjectGenerator {
 
                 // 1. Prepare template context (variables for Freemarker)
                 Map<String, Object> context = prepareTemplateContext(config);
+
+                // Optional standards are rendered first: an unknown one must fail
+                // before anything is written
+                List<GeneratedFile> standardFiles = standardsGenerator.render(
+                                projectPath, config, config.activeStandards(), context);
 
                 // 2. Generate base project structure
                 generatedFiles.addAll(generateBaseStructure(projectPath, config, context));
@@ -61,10 +68,29 @@ public class ProjectGenerator {
                 // 4. Generate static files from structure.yml
                 generatedFiles.addAll(generateStaticFiles(projectPath, config, context));
 
+                generatedFiles.addAll(standardFiles);
+
                 // 5. Write all files to disk
                 fileSystemPort.writeFiles(generatedFiles);
+                standardsGenerator.addDependencies(projectPath, config, config.activeStandards());
 
                 return generatedFiles;
+        }
+
+        /**
+         * Adds optional standards to a project that already exists.
+         *
+         * @param projectPath the project root path
+         * @param config      the project configuration, with the standards enabled
+         * @param standards   the standards to add
+         * @return list of generated files
+         */
+        public List<GeneratedFile> addStandards(Path projectPath, ProjectConfig config, List<String> standards) {
+                List<GeneratedFile> files = standardsGenerator.render(
+                                projectPath, config, standards, prepareTemplateContext(config));
+                standardsGenerator.addDependencies(projectPath, config, standards);
+                fileSystemPort.writeFiles(files);
+                return files;
         }
 
         /**
@@ -183,6 +209,9 @@ public class ProjectGenerator {
                 context.put("framework", config.framework().name().toLowerCase());
                 context.put("isSpring", config.framework().name().equalsIgnoreCase("SPRING"));
                 context.put("isQuarkus", config.framework().name().equalsIgnoreCase("QUARKUS"));
+
+                // Active standards: <#if standards?seq_contains("iso20022")>
+                context.put("standards", List.copyOf(config.activeStandards()));
 
                 // Plugin info
                 context.put("pluginVersion", config.pluginVersion());

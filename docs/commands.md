@@ -4,52 +4,42 @@ This document provides detailed information about all available Gradle tasks pro
 
 ## initCleanArch
 
-Initializes a new clean architecture project with the selected architecture type.
+Initializes a new clean architecture project. Gradle tasks do not ask questions: every choice is an option, and an invalid value fails listing the valid ones.
 
 **Usage:**
 ```bash
-./gradlew initCleanArch
+./gradlew initCleanArch --package=com.example.payments --architecture=hexagonal-single --paradigm=reactive
 ```
 
-**Interactive Prompts:**
-- Architecture type selection
-- Framework selection (Spring/Quarkus)
-- Paradigm selection (Imperative/Reactive)
-- Project name
-- Base package
+| Option | Required | Description |
+|---|---|---|
+| `--package` | yes | Base Java package |
+| `--architecture` | no | `hexagonal-single` (default), `hexagonal-multi`, `hexagonal-multi-granular` or `onion-single` |
+| `--paradigm` | no | `reactive` (default) or `imperative` |
+| `--framework` | no | `spring` (default) |
+| `--standards` | no | Optional standards, comma separated. See [listStandards](#liststandards) |
 
-**Generated Files:**
-- Project structure folders
-- `build.gradle` or `build.gradle.kts`
-- `settings.gradle` or `settings.gradle.kts`
-- `.cleanarch.yml` configuration file
-- `README.md` with architecture documentation
+The project name is the one in `settings.gradle.kts`. The task writes the project files and `.cleanarch.yml`.
 
-**Example:**
+## listStandards
+
+Lists the optional standards the templates provide, such as ISO 20022 or BIAN once they ship, and marks the ones the project uses. It works before `initCleanArch`.
+
 ```bash
-$ ./gradlew initCleanArch
-Select architecture type:
-1. Hexagonal Single Module
-2. Hexagonal Multi Module
-3. Hexagonal Multi Module Granular
-4. Onion Single Module
-Enter choice: 1
-
-Select framework:
-1. Spring Boot
-2. Quarkus
-Enter choice: 1
-
-Select paradigm:
-1. Imperative
-2. Reactive
-Enter choice: 2
-
-Enter project name: user-service
-Enter base package: com.example.userservice
-
-✓ Project initialized successfully!
+./gradlew listStandards
 ```
+
+DDD is not in the list: every project has it. The standards come from the templates, so a new one needs a new templates release, not a plugin release. The current templates provide none yet; see the [phases of the design](design/ddd-bian-iso20022.md#fases).
+
+## addStandard
+
+Adds a standard to a project that already exists: its files, its dependencies and its entry in `.cleanarch.yml`.
+
+```bash
+./gradlew addStandard --name=<standard>
+```
+
+It never overwrites: if one of the files already exists, it fails and changes nothing.
 
 ## generateEntity
 

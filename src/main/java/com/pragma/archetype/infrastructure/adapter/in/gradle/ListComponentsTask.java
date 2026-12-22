@@ -54,6 +54,9 @@ public class ListComponentsTask extends DefaultTask {
     getLogger().lifecycle("  Architecture: {}", config.architecture().name().toLowerCase().replace('_', '-'));
     getLogger().lifecycle("  Framework: {}", config.framework().name().toLowerCase());
     getLogger().lifecycle("  Paradigm: {}", config.paradigm().name().toLowerCase());
+    if (!config.activeStandards().isEmpty()) {
+      getLogger().lifecycle("  Standards: {}", String.join(", ", config.activeStandards()));
+    }
     getLogger().lifecycle("");
 
     // Determine paths based on architecture

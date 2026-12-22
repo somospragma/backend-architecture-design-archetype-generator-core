@@ -2,6 +2,14 @@
 
 Cambios del plugin `co.com.pragma.archetype-generator`. Las plantillas tienen sus propias versiones en el [repositorio de templates](https://github.com/somospragma/backend-architecture-design-archetype-generator-templates/tags).
 
+## Sin publicar
+
+### Agregado
+
+- **Estándares opcionales.** El mecanismo sobre el que llegarán ISO 20022 y BIAN: los estándares se definen en templates (`standards/`) y el plugin ubica sus archivos y dependencias según la arquitectura. Las plantillas actuales aún no traen ninguno.
+- `initCleanArch --standards` los incluye al crear el proyecto. También se pueden declarar antes en la sección `standards` de `.cleanarch.yml`.
+- `listStandards` muestra los disponibles y `addStandard` agrega uno a un proyecto existente.
+
 ## 1.2.0 — 2026-12-15
 
 ### Agregado

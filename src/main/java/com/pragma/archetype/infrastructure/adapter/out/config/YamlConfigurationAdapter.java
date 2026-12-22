@@ -41,6 +41,7 @@ public class YamlConfigurationAdapter implements ConfigurationPort {
 
   private static final Logger logger = LoggerFactory.getLogger(YamlConfigurationAdapter.class);
   private static final String CONFIG_FILE_NAME = ".cleanarch.yml";
+  private static final String STANDARDS = "standards";
   private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
 
   // Security warning comment for sensitive properties
@@ -178,6 +179,11 @@ public class YamlConfigurationAdapter implements ConfigurationPort {
     } catch (IOException e) {
       throw new RuntimeException("Failed to read configuration file: " + configFile, e);
     }
+  }
+
+  @Override
+  public Map<String, Map<String, Object>> readStandards(Path projectPath) {
+    return parseStandards(readYaml(projectPath.resolve(CONFIG_FILE_NAME)).get(STANDARDS));
   }
 
   /**
@@ -424,6 +430,7 @@ public class YamlConfigurationAdapter implements ConfigurationPort {
         .adaptersAsModules(adaptersAsModules != null && adaptersAsModules)
         .dependencyOverrides(dependencyOverrides)
         .boundedContexts(parseBoundedContexts(data.get("domain")))
+        .standards(parseStandards(data.get(STANDARDS)))
         .build();
   }
 
@@ -470,6 +477,37 @@ public class YamlConfigurationAdapter implements ConfigurationPort {
       }
       result.add(new BoundedContext(contextName, aggregates));
     }
+    return result;
+  }
+
+  /**
+   * Reads the standards section. Each standard keeps its settings as written,
+   * so the plugin preserves the ones it does not know:
+   *
+   * <pre>
+   * standards:
+   *   iso20022:
+   *     enabled: true
+   * </pre>
+   */
+  private static Map<String, Map<String, Object>> parseStandards(Object standardsSection) {
+    Map<String, Map<String, Object>> result = new LinkedHashMap<>();
+    if (standardsSection == null) {
+      return result;
+    }
+    if (!(standardsSection instanceof Map<?, ?> standards)) {
+      throw new IllegalArgumentException("Invalid .cleanarch.yml: 'standards' must be a map");
+    }
+    standards.forEach((name, settings) -> {
+      Map<String, Object> values = new LinkedHashMap<>();
+      if (settings instanceof Map<?, ?> map) {
+        map.forEach((key, value) -> values.put(String.valueOf(key), value));
+      } else if (settings != null) {
+        throw new IllegalArgumentException("Invalid .cleanarch.yml: 'standards." + name
+            + "' must be a map, for example 'enabled: true'");
+      }
+      result.put(String.valueOf(name), values);
+    });
     return result;
   }
 
@@ -524,6 +562,10 @@ public class YamlConfigurationAdapter implements ConfigurationPort {
     // Domain section: bounded contexts and their aggregates (if any)
     if (!config.boundedContexts().isEmpty()) {
       data.put("domain", domainSection(config.boundedContexts()));
+    }
+
+    if (!config.standards().isEmpty()) {
+      data.put(STANDARDS, config.standards());
     }
 
     return data;

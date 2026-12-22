@@ -1,6 +1,7 @@
 package com.pragma.archetype.domain.port.out;
 
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.Optional;
 
 import com.pragma.archetype.domain.model.config.ProjectConfig;
@@ -53,4 +54,13 @@ public interface ConfigurationPort {
    * @return template configuration or default if not specified
    */
   TemplateConfig readTemplateConfiguration(Path projectPath);
+
+  /**
+   * Reads the standards section of .cleanarch.yml, which can be written before
+   * the project is initialized.
+   *
+   * @param projectPath the root directory of the project
+   * @return settings of each declared standard, empty if there are none
+   */
+  Map<String, Map<String, Object>> readStandards(Path projectPath);
 }

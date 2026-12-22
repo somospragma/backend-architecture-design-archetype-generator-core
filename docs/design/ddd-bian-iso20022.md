@@ -116,6 +116,14 @@ standards:
 
 Sin BIAN, la misma estructura con nombres propios (contexto, agregados, operaciones).
 
+### Mecanismo de estándares
+
+- Cada estándar vive en templates, en `standards/<nombre>/`, y se ofrece si está en `standards/index.yml`. El plugin no conoce ninguno por su nombre.
+- `standard.yml` declara archivos y dependencias por **capa** (`domain`, `infrastructure`, `test`), no por ruta. El plugin los ubica en los módulos de cada arquitectura.
+- El dominio no admite dependencias: el plugin rechaza un estándar que las declare.
+- La capa anticorrupción va en `<base>.infrastructure.standards`. En `hexagonal-multi-granular` queda en el módulo `infrastructure/helpers`, porque ahí cada adaptador es un módulo y todos deben poder usarla.
+- `initCleanArch --standards` y `addStandard` activan un estándar; `listStandards` los muestra. Un nombre desconocido falla con la lista de válidos y sin escribir archivos.
+
 ### Catálogo BIAN
 
 - Un script del repositorio de templates descarga los OpenAPI de v14 y genera un catálogo por service domain: nombre, descripción, agregados (CR o BQ), operaciones con su ruta y tipos ISO 20022.
@@ -135,11 +143,11 @@ Opcional: un configurador web en el site que use el mismo catálogo y entregue e
 
 ### Compatibilidad
 
-Los cambios son aditivos: un proyecto sin la sección `standards` sigue funcionando igual. Se publicarían como plugin 1.2.0 y templates v1.1.0, verificando antes el `schemaVersion` del contrato de templates.
+Los cambios son aditivos: un proyecto sin la sección `standards` sigue funcionando igual. La fase 1 salió en el plugin 1.2.0 con templates v1.0.7. Los estándares no cambian el `schemaVersion`: unas plantillas sin `standards/index.yml` simplemente no ofrecen ninguno.
 
 ## Fases
 
 1. **DDD base:** templates de agregados, value objects, eventos y excepciones de dominio, puerto de repositorio por agregado, reglas ArchUnit y comandos para generarlos.
-2. **Mecanismo de estándares:** sección `standards` en `.cleanarch.yml`, opciones del init y carpeta de estándares en templates.
+2. **Mecanismo de estándares:** sección `standards` en `.cleanarch.yml`, opción `--standards` del init, `listStandards`, `addStandard` y carpeta de estándares en templates. Las opciones del init para service domain, agregados y operaciones se validan contra el catálogo, así que van en la fase 4.
 3. **ISO 20022:** value objects del estándar, mensajes con la librería, mapeadores y reglas de aislamiento.
 4. **BIAN v14:** catálogo, comandos de descubrimiento, validación y rutas oficiales.
