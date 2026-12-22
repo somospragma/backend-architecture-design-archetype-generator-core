@@ -19,7 +19,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import com.pragma.archetype.domain.model.bian.BianCatalog;
+import com.pragma.archetype.domain.model.bian.BianSelection;
 import com.pragma.archetype.domain.port.out.TemplateRepository.TemplateNotFoundException;
+import com.pragma.archetype.infrastructure.adapter.out.config.YamlConfigurationAdapter;
 import com.pragma.archetype.infrastructure.adapter.out.template.FreemarkerTemplateRepository;
 
 class BianCatalogTasksTest {
@@ -130,6 +132,39 @@ class BianCatalogTasksTest {
   }
 
   @Test
+  void addsAServiceDomainToAProject() throws IOException {
+    Path file = projectDir.resolve(".cleanarch.yml");
+    AddServiceDomainTask task = project().getTasks().create("add", AddServiceDomainTask.class);
+    assertThatThrownBy(task::addServiceDomain).hasMessageContaining("--name is required");
+    task.setServiceDomain("Payment");
+    assertThatThrownBy(task::addServiceDomain).isInstanceOf(GradleException.class)
+        .hasMessageContaining("not initialized");
+
+    initialize();
+    task.setAggregates("PaymentLog, Spin-Off");
+    task.setOperations("SpinOff.Update");
+    task.addServiceDomain();
+
+    BianSelection selection = new YamlConfigurationAdapter().readConfiguration(projectDir).orElseThrow().bian()
+        .orElseThrow();
+    assertThat(BianCatalogText.selection(selection)).startsWith("BIAN 14.0:", "  Payment",
+        "    - PaymentLog: Initiate", "    - SpinOff: Update");
+    assertThat(Files.readString(file)).contains("localPath").doesNotContain("&id");
+
+    task.setOperations("SpinOff.Nope");
+    assertThatThrownBy(task::addServiceDomain).hasMessageContaining("Valid values: Update");
+    assertThat(new YamlConfigurationAdapter().readConfiguration(projectDir).orElseThrow().bian()).contains(selection);
+  }
+
+  @Test
+  void addStandardSendsBianToItsOwnCommand() throws IOException {
+    initialize();
+    AddStandardTask task = project().getTasks().create("addStandard", AddStandardTask.class);
+    task.setStandardName("bian");
+    assertThatThrownBy(task::addStandard).hasMessageContaining("use addServiceDomain");
+  }
+
+  @Test
   void templatesWithoutTheCatalogSayWhichOnesHaveIt() throws IOException {
     Files.delete(catalog.resolve("index.yml"));
     ListServiceDomainsTask list = project().getTasks().create("list", ListServiceDomainsTask.class);
@@ -159,6 +194,14 @@ class BianCatalogTasksTest {
     write("service-domains/Payment.yml", content);
     assertThatThrownBy(() -> show("Payment")).isInstanceOf(TemplateNotFoundException.class)
         .hasMessageContaining("Payment.yml").hasMessageContaining(message);
+  }
+
+  private void initialize() throws IOException {
+    Path file = projectDir.resolve(".cleanarch.yml");
+    Files.writeString(file, Files.readString(file) + """
+        project: {name: orders, basePackage: com.acme}
+        architecture: {type: hexagonal-single, paradigm: reactive, framework: spring}
+        """);
   }
 
   private List<String> show(String name) {

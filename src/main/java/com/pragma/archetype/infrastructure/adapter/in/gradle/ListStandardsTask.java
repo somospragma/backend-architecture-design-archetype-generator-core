@@ -38,5 +38,6 @@ public class ListStandardsTask extends DefaultTask {
     getLogger().lifecycle("");
     getLogger().lifecycle("New project:      initCleanArch --standards=<name>[,<name>]");
     getLogger().lifecycle("Existing project: addStandard --name=<name>");
+    getLogger().lifecycle("BIAN:             initCleanArch --serviceDomain=<name> (see listServiceDomains)");
   }
 }

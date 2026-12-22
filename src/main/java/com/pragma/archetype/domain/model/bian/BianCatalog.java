@@ -37,6 +37,21 @@ public record BianCatalog(String version, List<ServiceDomainSummary> serviceDoma
     return serviceDomains.stream().filter(domain -> key(domain.name()).equals(key)).findFirst();
   }
 
+  /**
+   * The service domain with that name or title.
+   *
+   * @throws IllegalArgumentException if there is none, suggesting similar names
+   */
+  public ServiceDomainSummary require(String name) {
+    return find(name).orElseThrow(() -> {
+      List<String> suggestions = suggestions(name);
+      return new IllegalArgumentException("BIAN " + version + " has no service domain '" + name.trim() + "'. "
+          + (suggestions.isEmpty()
+              ? "Search with: listServiceDomains --search=<words>"
+              : "Did you mean " + String.join(", ", suggestions) + "?"));
+    });
+  }
+
   /** Names similar to one that does not exist, the closest first. */
   public List<String> suggestions(String name) {
     String key = key(name);

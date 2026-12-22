@@ -48,7 +48,7 @@ public class ProjectGenerator {
                 // Optional standards are rendered first: an unknown one must fail
                 // before anything is written
                 List<GeneratedFile> standardFiles = standardsGenerator.render(
-                                projectPath, config, config.activeStandards(), context);
+                                projectPath, config, config.activeStandardsWithFiles(), context);
 
                 // 2. Generate base project structure
                 generatedFiles.addAll(generateBaseStructure(projectPath, config, context));
@@ -72,7 +72,7 @@ public class ProjectGenerator {
 
                 // 5. Write all files to disk
                 fileSystemPort.writeFiles(generatedFiles);
-                standardsGenerator.addDependencies(projectPath, config, config.activeStandards());
+                standardsGenerator.addDependencies(projectPath, config, config.activeStandardsWithFiles());
 
                 return generatedFiles;
         }

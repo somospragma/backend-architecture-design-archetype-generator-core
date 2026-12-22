@@ -1,7 +1,6 @@
 package com.pragma.archetype.infrastructure.adapter.in.gradle;
 
 import java.nio.file.Path;
-import java.util.List;
 
 import org.gradle.api.DefaultTask;
 import org.gradle.api.GradleException;
@@ -10,7 +9,6 @@ import org.gradle.api.tasks.TaskAction;
 import org.gradle.api.tasks.options.Option;
 
 import com.pragma.archetype.domain.model.bian.BianCatalog;
-import com.pragma.archetype.domain.model.bian.ServiceDomainSummary;
 import com.pragma.archetype.domain.port.out.TemplateRepository;
 import com.pragma.archetype.domain.port.out.TemplateRepository.TemplateNotFoundException;
 
@@ -46,20 +44,10 @@ public class ShowServiceDomainTask extends DefaultTask {
     try {
       TemplateRepository templates = TemplateRepositoryFactory.create(projectPath, getLogger());
       BianCatalog catalog = templates.loadBianCatalog();
-      ServiceDomainSummary summary = catalog.find(serviceDomain)
-          .orElseThrow(() -> new GradleException(notFound(catalog)));
-      BianCatalogText.show(catalog.version(), templates.loadServiceDomain(summary))
+      BianCatalogText.show(catalog.version(), templates.loadServiceDomain(catalog.require(serviceDomain)))
           .forEach(line -> getLogger().lifecycle("{}", line));
-    } catch (TemplateNotFoundException e) {
+    } catch (TemplateNotFoundException | IllegalArgumentException e) {
       throw new GradleException(e.getMessage(), e);
     }
-  }
-
-  private String notFound(BianCatalog catalog) {
-    List<String> suggestions = catalog.suggestions(serviceDomain);
-    return "BIAN " + catalog.version() + " has no service domain '" + serviceDomain.trim() + "'. "
-        + (suggestions.isEmpty()
-            ? "Search with: listServiceDomains --search=<words>"
-            : "Did you mean " + String.join(", ", suggestions) + "?");
   }
 }

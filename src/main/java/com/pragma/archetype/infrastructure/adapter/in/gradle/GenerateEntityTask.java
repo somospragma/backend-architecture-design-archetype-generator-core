@@ -13,8 +13,6 @@ import org.gradle.api.tasks.options.Option;
 import com.pragma.archetype.application.generator.EntityGenerator;
 import com.pragma.archetype.application.usecase.GenerateEntityUseCaseImpl;
 import com.pragma.archetype.domain.model.config.ProjectConfig;
-import com.pragma.archetype.domain.model.ddd.BoundedContext;
-import com.pragma.archetype.domain.model.ddd.DomainPackages;
 import com.pragma.archetype.domain.model.entity.EntityConfig;
 import com.pragma.archetype.domain.model.entity.EntityField;
 import com.pragma.archetype.domain.model.validation.ValidationResult;
@@ -186,18 +184,14 @@ public class GenerateEntityTask extends DefaultTask {
     }
   }
 
-  /** The given context, or the default one derived from the project name. */
+  /** The given context, or the default one of the project for the aggregate. */
   private String resolveContext() {
     if (context != null && !context.isBlank()) {
       return context.trim();
     }
     Path projectPath = getProject().getProjectDir().toPath();
     return new YamlConfigurationAdapter().readConfiguration(projectPath)
-        .map(config -> config.contextOfAggregate(entityName)
-            .map(BoundedContext::name)
-            .orElseGet(() -> config.boundedContexts().size() == 1
-                ? config.boundedContexts().get(0).name()
-                : DomainPackages.defaultContext(config.name())))
+        .map(config -> config.defaultContextFor(entityName))
         .orElse("core");
   }
 
