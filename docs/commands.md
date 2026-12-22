@@ -142,77 +142,47 @@ Enter entity name: User
 
 ## generateInputAdapter
 
-Generates a driving adapter (input adapter) for external interfaces.
+Generates an entry point: `rest`, `graphql`, `grpc`, `sqs-consumer` or `scheduled`.
 
-**Usage:**
 ```bash
-./gradlew generateInputAdapter
+./gradlew generateInputAdapter --name=Order --type=rest --useCase=PlaceOrder \
+  --endpoints="/orders:POST:execute:Order:order:BODY:Order|/orders/{id}:GET:findById:Order:id:PATH:UUID"
 ```
 
-**Interactive Prompts:**
-- Adapter type (REST Controller, GraphQL, gRPC, etc.)
-- Adapter name
-- Operations/endpoints
+| Option | Required | What it is |
+|---|---|---|
+| `--name` | Yes | Name of the adapter |
+| `--type` | No | Adapter type, `rest` by default |
+| `--useCase` | No | Use case it injects, without the `UseCase` suffix |
+| `--endpoints` | For `rest` | `/path:METHOD:useCaseMethod:Return[:param:SOURCE:Type...]`, separated by `\|`. `SOURCE` is `PATH`, `QUERY` or `BODY` |
 
-**Generated Files:**
-- Controller/Handler class
-- Request/Response DTOs
-- Mapper classes
-- Configuration classes (if needed)
-- Test files
-- Updated `build.gradle` with dependencies
+With templates that know the routes (1.4.0+), a `rest` adapter has exactly these endpoints:
 
-**Example:**
-```bash
-$ ./gradlew generateInputAdapter
-Select adapter type:
-1. REST Controller
-2. GraphQL
-3. gRPC
-Enter choice: 1
-
-Enter controller name: UserController
-Enter operations (comma-separated): create,findById,update,delete
-
-✓ Adapter generated successfully!
-  - UserController.java
-  - UserRequest.java
-  - UserResponse.java
-  - UserMapper.java
-```
+- The path is the one you write, without a prefix.
+- Domain types are not exposed: `Order` as a body becomes the record `OrderRequest`, and as a return type `OrderResponse`. Their fields are yours to add.
+- A path variable you do not declare is a `String`. Path and query parameters hold one value (`UUID`, `int`, `BigDecimal`, `LocalDate`...); any other type is read as `String`.
+- An invalid value answers 400. Each endpoint answers 501 until you implement it.
+- Two endpoints that call the same use case method are told apart by verb: `postExecute`, `putExecute`.
 
 ## generateUseCase
 
-Generates a use case (application service) with its port interfaces.
+Generates a use case and, in hexagonal architectures, its input port.
 
-**Usage:**
 ```bash
-./gradlew generateUseCase
+./gradlew generateUseCase --name=PlaceOrder \
+  --methods="execute:Order:order:Order|findById:Optional<Order>:id:UUID|findAll:List<Order>"
 ```
 
-**Interactive Prompts:**
-- Use case name
-- Input/output types
-- Required ports
+| Option | Required | What it is |
+|---|---|---|
+| `--name` | Yes | Name, without the `UseCase` suffix |
+| `--methods` | Yes | `method:Return[:param:Type...]`, methods separated by `\|` |
+| `--packageName` | No | Package; by default the one of the architecture |
 
-**Generated Files:**
-- Use case implementation class
-- Input port interface
-- Output port interfaces (if needed)
-- Test files
-
-**Example:**
-```bash
-$ ./gradlew generateUseCase
-Enter use case name: CreateUser
-Enter input type: CreateUserCommand
-Enter output type: User
-
-✓ Use case generated successfully!
-  - CreateUserUseCase.java
-  - CreateUserPort.java
-  - CreateUserUseCaseTest.java
-```
+- Aggregates and value objects of the domain model are found and imported. If two contexts have the same type, write it with its package.
+- A type the project does not have is generated as `Object`, with a warning. Create it first with `generateEntity` or `generateValueObject`.
+- In reactive projects `Order` returns `Mono<Order>`, `List<Order>` returns `Flux<Order>` and `void` returns `Mono<Void>`.
+- Each method fails with `UnsupportedOperationException` until you implement it.
 
 ## validateTemplates
 

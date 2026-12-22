@@ -276,6 +276,11 @@ public class UnifiedAdapterGenerator {
       // Process template
       String content = templateRepository.processTemplate(templatePath, data);
 
+      // A template renders nothing when its class is not needed for this adapter
+      if (content != null && content.isBlank()) {
+        continue;
+      }
+
       // Determine file name based on template destination or convention
       String fileName;
       if (templateFile.getDestination() != null && !templateFile.getDestination().isBlank()) {
@@ -715,6 +720,9 @@ public class UnifiedAdapterGenerator {
       data.put("controllerName", config.getName()); // Alias for REST templates
       data.put("useCaseName", config.getUseCaseName());
       data.put("endpoints", convertEndpointsToMaps(config.getEndpoints()));
+      if (config.getEndpoints() != null && !config.getEndpoints().isEmpty()) {
+        RestRoutes.addTo(data, config.getEndpoints());
+      }
     } else {
       data.put("entityName", config.getEntityName());
       data.put("methods", convertMethodsToMaps(config.getMethods()));

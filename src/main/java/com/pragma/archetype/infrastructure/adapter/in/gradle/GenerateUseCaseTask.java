@@ -10,6 +10,7 @@ import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.api.tasks.options.Option;
 
+import com.pragma.archetype.application.generator.DomainTypeResolver;
 import com.pragma.archetype.application.generator.UseCaseGenerator;
 import com.pragma.archetype.application.usecase.GenerateUseCaseUseCaseImpl;
 import com.pragma.archetype.domain.model.config.ProjectConfig;
@@ -52,7 +53,7 @@ public class GenerateUseCaseTask extends DefaultTask {
     return useCaseName;
   }
 
-  @Option(option = "methods", description = "Methods (format: methodName:ReturnType:param1:Type1,param2:Type2)")
+  @Option(option = "methods", description = "Methods (format: methodName:ReturnType:param1:Type1:param2:Type2, separated by |)")
   public void setMethods(String methods) {
     this.methods = methods;
   }
@@ -159,6 +160,12 @@ public class GenerateUseCaseTask extends DefaultTask {
 
       // 9. Handle result
       if (result.success()) {
+        List<String> missing = new DomainTypeResolver(projectPath, structureMetadata).missingTypes(useCaseMethods);
+        if (!missing.isEmpty()) {
+          getLogger().warn("⚠ Not found in the domain, generated as Object: {}. "
+              + "Create them with generateEntity or generateValueObject and use them in {}.",
+              String.join(", ", missing), useCaseName);
+        }
         getLogger().lifecycle("✓ Use case generated successfully!");
         getLogger().lifecycle("  Generated {} file(s)", result.generatedFiles().size());
         result.generatedFiles().forEach(file -> getLogger().lifecycle("    - {}", file.path()));
@@ -242,9 +249,9 @@ public class GenerateUseCaseTask extends DefaultTask {
   private List<UseCaseConfig.UseCaseMethod> parseMethods(String methodsStr) {
     List<UseCaseConfig.UseCaseMethod> result = new ArrayList<>();
 
-    String[] methodDefinitions = methodsStr.split("\\|");
-    for (String methodDef : methodDefinitions) {
-      String[] parts = methodDef.trim().split(":");
+    for (String methodDef : methodsStr.split("\\|")) {
+      // Parameters may be separated by ":" or by ","
+      String[] parts = JavaTypeSyntax.splitOutsideGenerics(methodDef.trim());
       if (parts.length < 2) {
         throw new IllegalArgumentException(
             "Invalid method format: " + methodDef
@@ -255,15 +262,12 @@ public class GenerateUseCaseTask extends DefaultTask {
       String returnType = parts[1].trim();
       List<UseCaseConfig.MethodParameter> parameters = new ArrayList<>();
 
-      // Parse parameters if present
-      if (parts.length > 2) {
-        for (int i = 2; i < parts.length; i += 2) {
-          if (i + 1 < parts.length) {
-            String paramName = parts[i].trim();
-            String paramType = parts[i + 1].trim();
-            parameters.add(new UseCaseConfig.MethodParameter(paramName, paramType));
-          }
-        }
+      if (parts.length % 2 != 0) {
+        throw new IllegalArgumentException("Invalid method format: " + methodDef
+            + ". Parameter " + parts[parts.length - 1].trim() + " has no type");
+      }
+      for (int i = 2; i < parts.length; i += 2) {
+        parameters.add(new UseCaseConfig.MethodParameter(parts[i].trim(), parts[i + 1].trim()));
       }
 
       result.add(new UseCaseConfig.UseCaseMethod(methodName, returnType, parameters));

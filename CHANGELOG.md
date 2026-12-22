@@ -2,6 +2,23 @@
 
 Cambios del plugin `co.com.pragma.archetype-generator`. Las plantillas tienen sus propias versiones en el [repositorio de templates](https://github.com/somospragma/backend-architecture-design-archetype-generator-templates/tags).
 
+## Sin publicar
+
+### Agregado
+
+- `generateUseCase` genera los métodos de `--methods`, con sus tipos: importa los agregados y value objects del dominio y, en reactivo, devuelve `Mono` o `Flux`. Un tipo que no existe en el proyecto sale como `Object`, con un aviso.
+- `generateInputAdapter --type=rest` publica los endpoints de `--endpoints`, con sus parámetros y un registro propio por cada petición y respuesta.
+
+### Cambiado
+
+- Los casos de uso y endpoints sin implementar fallan con `UnsupportedOperationException` y 501. Antes respondían un resultado vacío que parecía correcto.
+- Las rutas son las que escribes. Antes el adaptador publicaba siempre un CRUD en `/api/v1/<nombre>s`.
+- Se rechazan endpoints repetidos, con dos cuerpos o con parámetros `PATH` que no están en la ruta.
+
+### Al actualizar
+
+- Lo ya generado no cambia. Necesita las plantillas que acompañan esta versión; con otras se genera el esqueleto anterior.
+
 ## 1.3.0 — 2026-12-22
 
 ### Agregado

@@ -66,11 +66,14 @@ dependencies {
 // Generate plugin.properties with version information
 val generatePluginProperties by tasks.registering {
     val propertiesFile = layout.buildDirectory.file("resources/main/plugin.properties").get().asFile
+    val pluginVersion = project.version.toString()
+    // Without this input a version change keeps the old file
+    inputs.property("version", pluginVersion)
     outputs.file(propertiesFile)
     
     doLast {
         propertiesFile.parentFile.mkdirs()
-        propertiesFile.writeText("version=${project.version}\n")
+        propertiesFile.writeText("version=$pluginVersion\n")
     }
 }
 

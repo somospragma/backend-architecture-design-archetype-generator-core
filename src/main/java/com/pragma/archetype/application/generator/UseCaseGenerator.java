@@ -5,8 +5,12 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 import com.pragma.archetype.domain.model.file.GeneratedFile;
+import com.pragma.archetype.domain.model.project.Paradigm;
 import com.pragma.archetype.domain.model.structure.StructureMetadata;
 import com.pragma.archetype.domain.model.usecase.UseCaseConfig;
 import com.pragma.archetype.domain.port.out.TemplateRepository;
@@ -32,7 +36,7 @@ public class UseCaseGenerator {
     List<GeneratedFile> generatedFiles = new ArrayList<>();
 
     // Prepare template data
-    Map<String, Object> data = prepareTemplateData(config);
+    Map<String, Object> data = prepareTemplateData(projectPath, config);
 
     // Generate port interface if requested and the architecture uses input ports
     if (config.generatePort() && structureMetadata.generatesUseCaseInputPorts()) {
@@ -129,7 +133,7 @@ public class UseCaseGenerator {
     return structureMetadata.modulePathForPackageType(packageType);
   }
 
-  private Map<String, Object> prepareTemplateData(UseCaseConfig config) {
+  private Map<String, Object> prepareTemplateData(Path projectPath, UseCaseConfig config) {
     Map<String, Object> data = new HashMap<>();
     data.put("useCaseName", config.name());
     data.put("packageName", config.packageName());
@@ -156,9 +160,37 @@ public class UseCaseGenerator {
     }
     data.put("methods", methodMaps);
 
+    addOperations(data, projectPath, config);
+
     data.put("generatePort", config.generatePort());
     data.put("inputPort", structureMetadata.generatesUseCaseInputPorts());
     data.put("generateImpl", config.generateImpl());
     return data;
+  }
+
+  /**
+   * The methods as Java signatures, with their imports. Templates that know
+   * them generate exactly these methods; older ones ignore them.
+   */
+  private void addOperations(Map<String, Object> data, Path projectPath, UseCaseConfig config) {
+    DomainTypeResolver domainTypes = new DomainTypeResolver(projectPath, structureMetadata);
+    Set<String> imports = new TreeSet<>();
+    List<Map<String, Object>> operations = new ArrayList<>();
+    for (UseCaseConfig.UseCaseMethod method : config.methods()) {
+      JavaTypes.Type returned = JavaTypes.parse(method.returnType());
+      String returnType = config.paradigm() == Paradigm.REACTIVE
+          ? ReactiveTypes.render(returned, domainTypes::reference, imports)
+          : JavaTypes.render(returned, domainTypes::reference, imports);
+      String parameters = method.parameters().stream()
+          .map(parameter -> JavaTypes.render(
+              JavaTypes.parse(parameter.type()), domainTypes::reference, imports) + " " + parameter.name())
+          .collect(Collectors.joining(", "));
+      operations.add(Map.of(
+          "name", method.name(),
+          "returnType", returnType,
+          "signature", returnType + " " + method.name() + "(" + parameters + ")"));
+    }
+    data.put("operations", operations);
+    data.put("operationImports", List.copyOf(imports));
   }
 }
