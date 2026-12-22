@@ -147,7 +147,7 @@ Opcional: un configurador web en el site que use el mismo catálogo y entregue e
 
 ### Compatibilidad
 
-Los cambios son aditivos: un proyecto sin la sección `standards` sigue funcionando igual. La fase 1 salió en el plugin 1.2.0 con templates v1.0.7. Los estándares no cambian el `schemaVersion`: unas plantillas sin `standards/index.yml` simplemente no ofrecen ninguno.
+Los cambios son aditivos: un proyecto sin la sección `standards` sigue funcionando igual. La fase 1 salió en el plugin 1.2.0 con templates v1.0.7; las fases 2 y 3, en el plugin 1.3.0 con templates v1.0.9. Los estándares no cambian el `schemaVersion`: unas plantillas sin `standards/index.yml` simplemente no ofrecen ninguno.
 
 ## Fases
 

@@ -2,7 +2,7 @@
 
 Cambios del plugin `co.com.pragma.archetype-generator`. Las plantillas tienen sus propias versiones en el [repositorio de templates](https://github.com/somospragma/backend-architecture-design-archetype-generator-templates/tags).
 
-## Sin publicar
+## 1.3.0 — 2026-12-22
 
 ### Agregado
 
@@ -10,6 +10,12 @@ Cambios del plugin `co.com.pragma.archetype-generator`. Las plantillas tienen su
 - **ISO 20022**, el primer estándar: value objects de negocio (`Money`, `Iban`, `Bic`...) y traductores de `pain.001` y `pacs.008`, con la librería aislada en infraestructura. Ver la [guía](docs/iso20022.md).
 - `initCleanArch --standards` los incluye al crear el proyecto. También se pueden declarar antes en la sección `standards` de `.cleanarch.yml`.
 - `listStandards` muestra los disponibles y `addStandard` agrega uno a un proyecto existente.
+
+### Al actualizar
+
+- Los estándares necesitan templates `v1.0.9` o posterior, que es lo que el plugin descarga por defecto. Si fijaste `templates.version` en `.cleanarch.yml`, súbelo a `v1.0.9`.
+- En un proyecto creado antes, ejecuta `validateStructure` después de `addStandard`. Regenera las pruebas de arquitectura; las anteriores no permiten que los adaptadores usen un estándar.
+- Un proyecto que no activa estándares no cambia.
 
 ## 1.2.0 — 2026-12-15
 
