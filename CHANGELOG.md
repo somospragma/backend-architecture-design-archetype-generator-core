@@ -2,7 +2,7 @@
 
 Cambios del plugin `co.com.pragma.archetype-generator`. Las plantillas tienen sus propias versiones en el [repositorio de templates](https://github.com/somospragma/backend-architecture-design-archetype-generator-templates/tags).
 
-## Sin publicar
+## 1.4.0 — 2026-12-23
 
 ### Agregado
 
@@ -19,7 +19,8 @@ Cambios del plugin `co.com.pragma.archetype-generator`. Las plantillas tienen su
 
 ### Al actualizar
 
-- Lo ya generado no cambia. Necesita las plantillas que acompañan esta versión; con otras se genera el esqueleto anterior.
+- Lo ya generado no cambia. Los métodos, los endpoints y BIAN necesitan templates `v1.0.12` o posterior, que es lo que el plugin descarga por defecto. Si fijaste `templates.version` en `.cleanarch.yml`, súbelo a `v1.0.12`.
+- Un proyecto que no usa BIAN no cambia.
 
 ## 1.3.0 — 2026-12-22
 

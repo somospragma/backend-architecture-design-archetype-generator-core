@@ -218,7 +218,7 @@ Generates an entry point: `rest`, `graphql`, `grpc`, `sqs-consumer` or `schedule
 | `--useCase` | No | Use case it injects, without the `UseCase` suffix |
 | `--endpoints` | For `rest` | `/path:METHOD:useCaseMethod:Return[:param:SOURCE:Type...]`, separated by `\|`. `SOURCE` is `PATH`, `QUERY` or `BODY` |
 
-With templates that know the routes (1.4.0+), a `rest` adapter has exactly these endpoints:
+With templates `v1.0.11` or later, a `rest` adapter has exactly these endpoints:
 
 - The path is the one you write, without a prefix.
 - Domain types are not exposed: `Order` as a body becomes the record `OrderRequest`, and as a return type `OrderResponse`. Their fields are yours to add.
