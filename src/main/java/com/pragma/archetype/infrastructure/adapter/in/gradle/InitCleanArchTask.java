@@ -19,6 +19,7 @@ import com.pragma.archetype.domain.port.out.ConfigurationPort;
 import com.pragma.archetype.domain.port.out.FileSystemPort;
 import com.pragma.archetype.domain.port.out.TemplateRepository;
 import com.pragma.archetype.domain.service.ProjectValidator;
+import com.pragma.archetype.domain.service.ServiceDomainSelector;
 import com.pragma.archetype.infrastructure.adapter.out.config.YamlConfigurationAdapter;
 import com.pragma.archetype.infrastructure.adapter.out.filesystem.LocalFileSystemAdapter;
 
@@ -26,13 +27,14 @@ import com.pragma.archetype.infrastructure.adapter.out.filesystem.LocalFileSyste
  * Gradle task for initializing a clean architecture project.
  * This is an input adapter that drives the use case.
  */
-public class InitCleanArchTask extends BaseCleanArchTask {
+public class InitCleanArchTask extends BianSelectionTask {
 
   private String architecture = "hexagonal-single";
   private String paradigm = "reactive";
   private String framework = "spring";
   private String packageName;
   private String standards = "";
+  private String serviceDomain = "";
 
   @Option(option = "architecture", description = "Architecture type (hexagonal-single, hexagonal-multi, onion-single, etc.)")
   public void setArchitecture(String architecture) {
@@ -84,6 +86,16 @@ public class InitCleanArchTask extends BaseCleanArchTask {
     return standards;
   }
 
+  @Option(option = "serviceDomain", description = "BIAN service domain the project implements (see listServiceDomains)")
+  public void setServiceDomain(String serviceDomain) {
+    this.serviceDomain = serviceDomain;
+  }
+
+  @Input
+  public String getServiceDomain() {
+    return serviceDomain;
+  }
+
   @TaskAction
   public void initializeProject() {
     getLogger().lifecycle("Initializing clean architecture project...");
@@ -122,6 +134,8 @@ public class InitCleanArchTask extends BaseCleanArchTask {
         if (!config.activeStandards().isEmpty()) {
           getLogger().lifecycle("  Standards: {}", String.join(", ", config.activeStandards()));
         }
+        config.bian().ifPresent(selection -> BianCatalogText.selection(selection)
+            .forEach(line -> getLogger().lifecycle("  {}", line)));
         getLogger().lifecycle("");
         getLogger().lifecycle("Next steps:");
         getLogger().lifecycle("  1. Review the generated structure");
@@ -206,12 +220,11 @@ public class InitCleanArchTask extends BaseCleanArchTask {
         // Standards can also be declared in .cleanarch.yml before the init
         .standards(configurationPort.readStandards(getProject().getProjectDir().toPath()))
         .build();
-    for (String standard : standards.split(",")) {
-      if (!standard.isBlank()) {
-        config = config.withStandard(standard.trim());
-      }
+    for (String standard : CommaSeparated.values(standards)) {
+      config = config.withStandard(standard);
     }
-    return config;
+    return new ServiceDomainSelector(templateRepository).declare(config, serviceDomain,
+        chosenAggregates(), chosenOperations());
   }
 
   /**

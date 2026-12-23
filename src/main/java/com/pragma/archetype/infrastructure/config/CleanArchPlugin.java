@@ -3,6 +3,7 @@ package com.pragma.archetype.infrastructure.config;
 import org.gradle.api.Plugin;
 import org.gradle.api.Project;
 
+import com.pragma.archetype.infrastructure.adapter.in.gradle.AddServiceDomainTask;
 import com.pragma.archetype.infrastructure.adapter.in.gradle.AddStandardTask;
 import com.pragma.archetype.infrastructure.adapter.in.gradle.ClearTemplateCacheTask;
 import com.pragma.archetype.infrastructure.adapter.in.gradle.GenerateDomainEventTask;
@@ -52,6 +53,11 @@ public class CleanArchPlugin implements Plugin<Project> {
     project.getTasks().register("showServiceDomain", ShowServiceDomainTask.class, task -> {
       task.setGroup("clean architecture");
       task.setDescription("Show the aggregates and operations of a BIAN service domain");
+    });
+
+    project.getTasks().register("addServiceDomain", AddServiceDomainTask.class, task -> {
+      task.setGroup("clean architecture");
+      task.setDescription("Add a BIAN service domain, or more of one, to an existing project");
     });
 
     // Register generateEntity task

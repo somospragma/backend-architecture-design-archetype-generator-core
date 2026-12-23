@@ -7,6 +7,7 @@ import java.util.stream.Collectors;
 import com.pragma.archetype.domain.model.bian.BianAggregate;
 import com.pragma.archetype.domain.model.bian.BianCatalog;
 import com.pragma.archetype.domain.model.bian.BianOperation;
+import com.pragma.archetype.domain.model.bian.BianSelection;
 import com.pragma.archetype.domain.model.bian.ServiceDomain;
 import com.pragma.archetype.domain.model.bian.ServiceDomainSummary;
 
@@ -75,6 +76,19 @@ final class BianCatalogText {
       lines.add("");
       lines.add("ISO 20022 types it uses: " + isoTypes);
     }
+    return lines;
+  }
+
+  /** What a project implements, with the command that generates its aggregates. */
+  static List<String> selection(BianSelection selection) {
+    List<String> lines = new ArrayList<>();
+    lines.add("BIAN " + selection.version() + ":");
+    selection.serviceDomains().forEach(domain -> {
+      lines.add("  " + domain.name());
+      domain.aggregates().forEach(aggregate -> lines.add(
+          "    - " + aggregate.name() + ": " + String.join(", ", aggregate.operations())));
+    });
+    lines.add("  Generate each aggregate with: generateEntity --name=<aggregate> --fields=<name:Type,...>");
     return lines;
   }
 

@@ -11,8 +11,11 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
+import com.pragma.archetype.domain.model.bian.BianSelection;
+import com.pragma.archetype.domain.model.bian.SelectedServiceDomain;
 import com.pragma.archetype.domain.model.ddd.AggregateDefinition;
 import com.pragma.archetype.domain.model.ddd.BoundedContext;
+import com.pragma.archetype.domain.model.ddd.DomainPackages;
 import com.pragma.archetype.domain.model.project.ArchitectureType;
 import com.pragma.archetype.domain.model.project.Framework;
 import com.pragma.archetype.domain.model.project.Paradigm;
@@ -85,6 +88,32 @@ public record ProjectConfig(
     return active;
   }
 
+  /**
+   * Active standards that add files and dependencies. BIAN adds none: it says
+   * the names and routes the generators use.
+   */
+  public Set<String> activeStandardsWithFiles() {
+    Set<String> active = activeStandards();
+    active.remove(BianSelection.STANDARD);
+    return active;
+  }
+
+  /** What the project implements of BIAN, if it uses it. */
+  public Optional<BianSelection> bian() {
+    return activeStandards().contains(BianSelection.STANDARD)
+        ? Optional.of(BianSelection.fromSettings(standards.get(BianSelection.STANDARD)))
+        : Optional.empty();
+  }
+
+  /** This configuration with that BIAN selection. */
+  public ProjectConfig withBian(BianSelection selection) {
+    Map<String, Map<String, Object>> updated = new LinkedHashMap<>(standards);
+    Map<String, Object> settings = new LinkedHashMap<>(updated.getOrDefault(BianSelection.STANDARD, Map.of()));
+    settings.remove(ENABLED);
+    updated.put(BianSelection.STANDARD, selection.toSettings(settings));
+    return toBuilder().standards(updated).build();
+  }
+
   /** This configuration with the standard enabled, keeping its other settings. */
   public ProjectConfig withStandard(String standard) {
     Map<String, Map<String, Object>> updated = new LinkedHashMap<>(standards);
@@ -99,6 +128,22 @@ public record ProjectConfig(
     return boundedContexts.stream()
         .filter(context -> context.findAggregate(aggregateName).isPresent())
         .findFirst();
+  }
+
+  /**
+   * Context for an aggregate when none is given: the one that declares it, the
+   * BIAN service domain that has it, the only context or service domain of the
+   * project, or one named after the project.
+   */
+  public String defaultContextFor(String aggregateName) {
+    List<SelectedServiceDomain> serviceDomains = bian().map(BianSelection::serviceDomains).orElse(List.of());
+    return contextOfAggregate(aggregateName).map(BoundedContext::name)
+        .or(() -> bian().flatMap(selection -> selection.ownerOf(aggregateName)).map(SelectedServiceDomain::context))
+        .or(() -> boundedContexts.size() == 1 ? Optional.of(boundedContexts.get(0).name()) : Optional.empty())
+        .or(() -> boundedContexts.isEmpty() && serviceDomains.size() == 1
+            ? Optional.of(serviceDomains.get(0).context())
+            : Optional.empty())
+        .orElseGet(() -> DomainPackages.defaultContext(name));
   }
 
   /** This configuration with the aggregate declared in the context (created if missing). */

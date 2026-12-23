@@ -18,8 +18,29 @@ Initializes a new clean architecture project. Gradle tasks do not ask questions:
 | `--paradigm` | no | `reactive` (default) or `imperative` |
 | `--framework` | no | `spring` (default) |
 | `--standards` | no | Optional standards, comma separated. See [listStandards](#liststandards) |
+| `--serviceDomain` | no | BIAN service domain the project implements. See [BIAN](#bian) |
+| `--aggregates` | no | Aggregates of the service domain, comma separated. Default: its control record |
+| `--operations` | no | Operations, comma separated: `Aggregate.Operation`, or just `Operation` with one aggregate. Default: all of each aggregate |
 
 The project name is the one in `settings.gradle.kts`. The task writes the project files and `.cleanarch.yml`.
+
+### BIAN
+
+```bash
+./gradlew initCleanArch --package=com.example.payments \
+  --serviceDomain=PaymentOrderInitiation \
+  --aggregates=PaymentOrderInitiationTransaction,OrderInitiation \
+  --operations=OrderInitiation.Exchange
+```
+
+This project implements every operation of the control record and only `Exchange` of `OrderInitiation`. If an aggregate is shared by several microservices, each one declares its own operations.
+
+- Everything is checked against the BIAN v14 catalog. A wrong name fails with the valid ones, before writing any file.
+- With `--operations` and no `--aggregates`, the aggregates are the ones the operations name.
+- A service domain without a control record needs `--aggregates`. One that publishes no operations cannot be used.
+- To start with more than one service domain, declare them in [`standards.bian`](configuration.md#standards-configuration) before the init. One per microservice is recommended.
+
+The init declares the choice in `.cleanarch.yml`; it does not generate the aggregates, because their fields are yours. `generateEntity --name=PaymentOrderInitiationTransaction --fields=...` places each one in the context of its service domain (`domain.model.paymentorderinitiation`). The official REST routes are the next [phase step](design/ddd-bian-iso20022.md#fases).
 
 ## listStandards
 
@@ -34,11 +55,11 @@ DDD is not in the list: every project has it. The standards come from the templa
 |---|---|
 | `iso20022` | Value objects (`Money`, `Iban`, `Bic`...) and mappers for `pain.001` and `pacs.008`. See the [guide](iso20022.md) |
 
-BIAN is next; see the [phases of the design](design/ddd-bian-iso20022.md#fases).
+BIAN is not in the list either, because it needs a service domain: choose it with [`initCleanArch --serviceDomain`](#bian) or [`addServiceDomain`](#addservicedomain).
 
 ## listServiceDomains
 
-Searches the BIAN v14 service domains, to know which one your microservice implements. It works before `initCleanArch`. Creating a project from a service domain comes later; see the [phases of the design](design/ddd-bian-iso20022.md#fases).
+Searches the BIAN v14 service domains, to know which one your microservice implements. It works before `initCleanArch`.
 
 ```bash
 ./gradlew listServiceDomains --search=payment
@@ -76,6 +97,19 @@ It never overwrites: if one of the files already exists, it fails and changes no
 
 In a project created with a plugin older than 1.3.0, run `./gradlew validateStructure` afterwards: it regenerates the architecture tests, and the old ones do not let adapters use a standard.
 
+## addServiceDomain
+
+Adds a BIAN service domain to a project that already exists, or more aggregates and operations of one it has. It only updates `.cleanarch.yml`, and keeps what was declared.
+
+```bash
+./gradlew addServiceDomain --name=PaymentOrderInitiation --aggregates=Compliance
+```
+
+| Option | Required | Description |
+|---|---|---|
+| `--name` | yes | Service domain |
+| `--aggregates`, `--operations` | no | As in [`initCleanArch`](#bian) |
+
 ## generateEntity
 
 Generates an **aggregate root** (DDD) and its creation event in a bounded context, and declares it in `.cleanarch.yml`.
@@ -89,7 +123,7 @@ Generates an **aggregate root** (DDD) and its creation event in a bounded contex
 |---|---|---|
 | `--name` | yes | Aggregate root class, PascalCase |
 | `--fields` | yes | Fields of the root: `name:Type,other:Type` (the id is added for you) |
-| `--context` | no | Bounded context, one lowercase word. Default: the context of the only declared one, or the project name without a service suffix (`payments-service` → `payments`) |
+| `--context` | no | Bounded context, one lowercase word. Default: the BIAN service domain that has the aggregate, the only declared context, or the project name without a service suffix (`payments-service` → `payments`) |
 | `--idType` | no | `String` (default, a UUID string), `UUID` or `Long` (given to `create`) |
 
 **Generated files** (package `<base>.domain.model`):

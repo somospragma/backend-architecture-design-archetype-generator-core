@@ -4,6 +4,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 import com.pragma.archetype.application.generator.ProjectGenerator;
+import com.pragma.archetype.domain.model.bian.BianSelection;
 import com.pragma.archetype.domain.model.config.ProjectConfig;
 import com.pragma.archetype.domain.model.file.GeneratedFile;
 import com.pragma.archetype.domain.port.in.AddStandardUseCase;
@@ -24,6 +25,9 @@ public class AddStandardUseCaseImpl implements AddStandardUseCase {
   public List<GeneratedFile> execute(Path projectPath, String standard) {
     ProjectConfig config = configurationPort.readConfiguration(projectPath)
         .orElseThrow(() -> new IllegalStateException("Project is not initialized. Run 'initCleanArch' first."));
+    if (BianSelection.STANDARD.equals(standard)) {
+      throw new IllegalArgumentException("BIAN needs a service domain: use addServiceDomain --name=<name>");
+    }
     if (config.activeStandards().contains(standard)) {
       throw new IllegalStateException("The project already uses " + standard + " (see standards in .cleanarch.yml)");
     }

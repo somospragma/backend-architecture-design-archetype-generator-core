@@ -37,6 +37,13 @@ domain:
 standards:
   iso20022:        # a name listed by listStandards
     enabled: true
+  bian:            # written by initCleanArch --serviceDomain and addServiceDomain
+    version: "14.0"
+    serviceDomains:
+      - name: PaymentOrderInitiation
+        aggregates:
+          - name: OrderInitiation
+            operations: [Exchange]
 
 # Dependency overrides (optional)
 dependencyOverrides:
@@ -73,6 +80,7 @@ dependencyOverrides:
 
 - **standards**: optional standards of the project, by name. Only names that `listStandards` shows are valid. You can declare them before `initCleanArch`, which reads this section and adds them to the ones in `--standards`. In an existing project use `addStandard`: editing this section alone generates nothing.
 - **standards.\<name\>.enabled**: `false` leaves the standard out. Default: `true`. The other settings of a standard are kept as you write them.
+- **standards.bian**: BIAN service domains the project implements, with their aggregates and operations. You can also write it before `initCleanArch`, which checks it against the catalog and completes what you leave out: without `aggregates` it takes the control record, and without `operations`, all of them.
 
 ### Template Configuration
 

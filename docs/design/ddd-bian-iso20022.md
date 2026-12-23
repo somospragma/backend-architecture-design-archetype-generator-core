@@ -140,8 +140,8 @@ Sin BIAN, la misma estructura con nombres propios (contexto, agregados, operacio
 Las tareas de Gradle no son interactivas (y deben funcionar en CI), así que el generador no pregunta: valida y, si falta un dato o es ambiguo, falla con un mensaje que lista las opciones.
 
 1. **Descubrir** (funciona antes del init, solo lee el catálogo): `listServiceDomains --search` busca service domains y `showServiceDomain --name` muestra sus agregados, operaciones y rutas.
-2. **Crear el proyecto**: el init recibe contexto o service domain, agregados y operaciones, y los valida contra el catálogo. Un nombre inexistente falla con sugerencias. Sin agregados indicados, toma solo el CR; sin operaciones, todas las del agregado. Tres service domains no tienen CR (`FiduciaryAgreement`, `InteractiveHelp` y `PartyAssetDirectory`): ahí hay que indicar los agregados. Otros 16 no publican operaciones: se pueden buscar, pero crear un proyecto con ellos falla.
-3. **Crecer**: comandos para añadir un service domain o un agregado, también validados.
+2. **Crear el proyecto**: el init recibe `--serviceDomain`, `--aggregates` y `--operations` (`Agregado.Operación`), y los valida contra el catálogo. Los declara en `.cleanarch.yml`, pero no genera los agregados, porque sus campos los define el equipo: `generateEntity` los ubica en el contexto de su service domain. Un nombre inexistente falla con sugerencias. Sin agregados indicados, toma solo el CR; sin operaciones, todas las del agregado. Tres service domains no tienen CR (`FiduciaryAgreement`, `InteractiveHelp` y `PartyAssetDirectory`): ahí hay que indicar los agregados. Otros 16 no publican operaciones: se pueden buscar, pero crear un proyecto con ellos falla.
+3. **Crecer**: `addServiceDomain` añade un service domain, o más agregados y operaciones de uno declarado, también validados.
 4. **Generar endpoints**: el contexto y el agregado se infieren si solo hay uno; si hay varios, hay que indicarlos. Una operación no declarada por el micro se rechaza.
 
 Opcional: un configurador web en el site que use el mismo catálogo y entregue el comando de init listo para copiar.
