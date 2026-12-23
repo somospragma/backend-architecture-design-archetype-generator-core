@@ -2,7 +2,6 @@ package com.pragma.archetype.infrastructure.adapter.in.gradle;
 
 import java.nio.file.Path;
 
-import org.gradle.api.DefaultTask;
 import org.gradle.api.GradleException;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.TaskAction;
@@ -22,11 +21,9 @@ import com.pragma.archetype.infrastructure.adapter.out.config.YamlConfigurationA
  * ./gradlew addServiceDomain --name=PaymentOrderInitiation --aggregates=Compliance
  * </pre>
  */
-public class AddServiceDomainTask extends DefaultTask {
+public class AddServiceDomainTask extends BianSelectionTask {
 
   private String serviceDomain = "";
-  private String aggregates = "";
-  private String operations = "";
 
   @Option(option = "name", description = "Service domain to add (see listServiceDomains)")
   public void setServiceDomain(String serviceDomain) {
@@ -39,26 +36,6 @@ public class AddServiceDomainTask extends DefaultTask {
     return serviceDomain;
   }
 
-  @Option(option = "aggregates", description = "Aggregates to implement, comma separated (default: the control record)")
-  public void setAggregates(String aggregates) {
-    this.aggregates = aggregates;
-  }
-
-  @Input
-  public String getAggregates() {
-    return aggregates;
-  }
-
-  @Option(option = "operations", description = "Operations to implement, comma separated: Aggregate.Operation (default: all of each aggregate)")
-  public void setOperations(String operations) {
-    this.operations = operations;
-  }
-
-  @Input
-  public String getOperations() {
-    return operations;
-  }
-
   @TaskAction
   public void addServiceDomain() {
     if (serviceDomain.isBlank()) {
@@ -69,7 +46,7 @@ public class AddServiceDomainTask extends DefaultTask {
       ServiceDomainSelector selector = new ServiceDomainSelector(
           TemplateRepositoryFactory.create(projectPath, getLogger()));
       BianSelection selection = new AddServiceDomainUseCaseImpl(selector, new YamlConfigurationAdapter())
-          .execute(projectPath, serviceDomain, CommaSeparated.values(aggregates), CommaSeparated.values(operations));
+          .execute(projectPath, serviceDomain, chosenAggregates(), chosenOperations());
       getLogger().lifecycle("✓ .cleanarch.yml updated");
       BianCatalogText.selection(selection).forEach(line -> getLogger().lifecycle("{}", line));
     } catch (TemplateNotFoundException | IllegalArgumentException | IllegalStateException e) {

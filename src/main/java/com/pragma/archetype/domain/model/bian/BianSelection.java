@@ -27,11 +27,11 @@ public record BianSelection(String version, List<SelectedServiceDomain> serviceD
   /** Name of the standard in .cleanarch.yml. */
   public static final String STANDARD = "bian";
 
-  private static final String VERSION = "version";
-  private static final String SERVICE_DOMAINS = "serviceDomains";
-  private static final String AGGREGATES = "aggregates";
-  private static final String OPERATIONS = "operations";
-  private static final String NAME = "name";
+  private static final String VERSION_KEY = "version";
+  private static final String SERVICE_DOMAINS_KEY = "serviceDomains";
+  private static final String AGGREGATES_KEY = "aggregates";
+  private static final String OPERATIONS_KEY = "operations";
+  private static final String NAME_KEY = "name";
 
   public BianSelection {
     serviceDomains = List.copyOf(serviceDomains);
@@ -40,24 +40,24 @@ public record BianSelection(String version, List<SelectedServiceDomain> serviceD
   /** Reads the settings of the standard. */
   public static BianSelection fromSettings(Map<String, Object> settings) {
     List<SelectedServiceDomain> domains = new ArrayList<>();
-    for (Map<?, ?> domain : named(settings, SERVICE_DOMAINS)) {
-      List<SelectedAggregate> aggregates = named(domain, AGGREGATES).stream()
-          .map(aggregate -> new SelectedAggregate(String.valueOf(aggregate.get(NAME)),
-              list(aggregate, OPERATIONS).stream().map(String::valueOf).toList()))
+    for (Map<?, ?> domain : named(settings, SERVICE_DOMAINS_KEY)) {
+      List<SelectedAggregate> aggregates = named(domain, AGGREGATES_KEY).stream()
+          .map(aggregate -> new SelectedAggregate(String.valueOf(aggregate.get(NAME_KEY)),
+              list(aggregate, OPERATIONS_KEY).stream().map(String::valueOf).toList()))
           .toList();
-      domains.add(new SelectedServiceDomain(String.valueOf(domain.get(NAME)), aggregates));
+      domains.add(new SelectedServiceDomain(String.valueOf(domain.get(NAME_KEY)), aggregates));
     }
-    Object version = settings.get(VERSION);
+    Object version = settings.get(VERSION_KEY);
     return new BianSelection(version == null ? null : String.valueOf(version), domains);
   }
 
   /** The settings with this selection, keeping the ones it does not know. */
   public Map<String, Object> toSettings(Map<String, Object> current) {
     Map<String, Object> settings = new LinkedHashMap<>(current);
-    settings.put(VERSION, version);
-    settings.put(SERVICE_DOMAINS, serviceDomains.stream().map(domain -> entry(domain.name(), AGGREGATES,
+    settings.put(VERSION_KEY, version);
+    settings.put(SERVICE_DOMAINS_KEY, serviceDomains.stream().map(domain -> entry(domain.name(), AGGREGATES_KEY,
         domain.aggregates().stream()
-            .map(aggregate -> entry(aggregate.name(), OPERATIONS, new ArrayList<>(aggregate.operations())))
+            .map(aggregate -> entry(aggregate.name(), OPERATIONS_KEY, new ArrayList<>(aggregate.operations())))
             .toList()))
         .toList());
     return settings;
@@ -86,7 +86,7 @@ public record BianSelection(String version, List<SelectedServiceDomain> serviceD
 
   private static Map<String, Object> entry(String name, String key, List<?> values) {
     Map<String, Object> entry = new LinkedHashMap<>();
-    entry.put(NAME, name);
+    entry.put(NAME_KEY, name);
     entry.put(key, values);
     return entry;
   }
@@ -94,7 +94,7 @@ public record BianSelection(String version, List<SelectedServiceDomain> serviceD
   private static List<Map<?, ?>> named(Map<?, ?> settings, String key) {
     List<Map<?, ?>> result = new ArrayList<>();
     for (Object item : list(settings, key)) {
-      if (!(item instanceof Map<?, ?> map) || map.get(NAME) == null) {
+      if (!(item instanceof Map<?, ?> map) || map.get(NAME_KEY) == null) {
         throw new IllegalArgumentException(
             "Invalid .cleanarch.yml: each entry of '" + key + "' in standards.bian needs a 'name'");
       }

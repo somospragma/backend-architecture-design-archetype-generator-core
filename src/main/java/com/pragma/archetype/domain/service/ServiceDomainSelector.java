@@ -86,7 +86,12 @@ public class ServiceDomainSelector {
     boolean open = chosen.isEmpty();
     for (String operation : operations) {
       int dot = operation.lastIndexOf('.');
-      BianAggregate aggregate = dot < 0 ? onlyOne(open ? Set.of() : chosen.keySet(), operation)
+      if (dot < 0 && (open || chosen.size() > 1)) {
+        throw new IllegalArgumentException(
+            "Say which aggregate the operation " + operation + " is of: <Aggregate>." + operation);
+      }
+      BianAggregate aggregate = dot < 0
+          ? chosen.keySet().iterator().next()
           : aggregate(domain, operation.substring(0, dot));
       if (open) {
         chosen.putIfAbsent(aggregate, new LinkedHashSet<>());
@@ -128,14 +133,6 @@ public class ServiceDomainSelector {
     return domain.aggregates().stream().filter(aggregate -> aggregate.type() == BianAggregate.Type.CR).findFirst()
         .orElseThrow(() -> new IllegalArgumentException(domain.name()
             + " has no control record, so choose its aggregates. " + validValues(domain)));
-  }
-
-  private static BianAggregate onlyOne(Set<BianAggregate> chosen, String operation) {
-    if (chosen.size() != 1) {
-      throw new IllegalArgumentException(
-          "Say which aggregate the operation " + operation + " is of: <Aggregate>." + operation);
-    }
-    return chosen.iterator().next();
   }
 
   private static BianAggregate aggregate(ServiceDomain domain, String name) {
